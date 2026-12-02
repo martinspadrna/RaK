@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const source=fs.readFileSync(new URL('../core.js',import.meta.url),'utf8');
+const read=name=>fs.readFileSync(new URL('../'+name,import.meta.url),'utf8');
+const code=source.slice(source.indexOf('function rakCreateFutureRotationMonth('),source.indexOf('function normalizeRotationData('));
+const holidays=source.slice(source.indexOf('function getEasterSundayDate('),source.indexOf('function rakSpecialDaysSettingsJson('));
+const constants=source.split(/\r?\n/).filter(line=>/^const (HARD_MACHINE_HEADERS|SOFT_MACHINE_HEADERS|NO_START_HOLIDAYS) =/.test(line)).join('\n');
+const makeKey=source.slice(source.indexOf('function monthKeyFromYearMonth('),source.indexOf('function getAvailableYears('));
+const context=vm.createContext({Date,console});
+vm.runInContext(constants+'\n'+holidays+'\n'+makeKey+'\n'+code+'\nfunction dateKeyISO(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");}',context);
+const plain=v=>JSON.parse(JSON.stringify(v));
+const make=(year,month)=>plain(context.rakCreateFutureRotationMonth(year,month));
+test('creates missing years and never replaces an existing month',()=>{
+ const old={hard:{rows:[{date:'30.12. R',cells:['kept']}]},notes:[{text:'kept'}]};
+ const state={months:{'12/26':old,'1/27':old}};
+ context.rakEnsureFutureRotationMonths(state,new Date(2026,11,2));
+ assert.equal(Object.keys(state.months).length,13);
+ assert.strictEqual(state.months['12/26'],old);
+ assert.strictEqual(state.months['1/27'],old);
+ context.rakEnsureFutureRotationMonths(state,new Date(2027,0,1));
+ assert.equal(Object.keys(state.months).length,25);
+ assert.strictEqual(state.months['1/27'],old);
+ assert.ok(state.months['12/28']);
+});
+test('January 2027 continues the existing D four-week cycle with empty cells',()=>{
+ const result=make(2027,1);
+ const days=result.hard.rows.map(x=>x.date);
+ assert.deepEqual(days.slice(0,5),['2.1. N','3.1. N8','6.1. R','7.1. R','11.1. N']);
+ assert.ok(!days.includes('1.1. N'));
+ assert.deepEqual(result.soft.rows.map(x=>x.date),days);
+ assert.ok(result.hard.rows.every(x=>x.cells.length===5&&x.cells.every(c=>c==='')));
+ assert.deepEqual(result.notes,[]);
+ assert.ok(make(2028,2).hard.rows.every(x=>Number(x.date.split('.')[0])<=29));
+});
+test('calendar and overtime use UTC civil weeks and generator uses chronological prior months',()=>{
+ assert.ok(read('stats.js').includes('Date.UTC(currentWeek.getFullYear()'));
+ assert.ok(read('admin-rotation-overtime.js').includes('Date.UTC(currentWeek.getFullYear()'));
+ assert.ok(source.includes('return rakEnsureFutureRotationMonths(src);'));
+ assert.ok(read('admin-rotation-generator.js').includes('adminRotationMonthSortValue(monthKey) < targetSort'));
+ assert.ok(read('brusy.js').includes('makeSortDateFromMonthKey(monthKey, 1)'));
+});

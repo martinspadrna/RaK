@@ -45,14 +45,14 @@ if (typeof window.normalizeShiftText !== 'function') {
 
 
 if (typeof window.parseDateToken !== 'function') {
-  window.parseDateToken = function parseDateToken(token) {
+  window.parseDateToken = function parseDateToken(token, year = new Date().getFullYear()) {
     const m = /^(\d{1,2})\.(\d{1,2})\.\s*(.*)$/.exec(String(token || ''));
     if (!m) return null;
     return {
       day: parseInt(m[1], 10),
       month: parseInt(m[2], 10),
       shift: typeof normalizeShiftText === 'function' ? normalizeShiftText(m[3] || '') : String(m[3] || '').trim().replace(/\s+/g, ' '),
-      sortDate: new Date(2026, parseInt(m[2], 10) - 1, parseInt(m[1], 10)).toISOString()
+      sortDate: new Date(year, parseInt(m[2], 10) - 1, parseInt(m[1], 10)).toISOString()
     };
   };
 }
@@ -1432,7 +1432,7 @@ function buildShiftIntervals(weekStart, cycleIndex) {
 function getTeamShiftState(now, team) {
   const baseWeek = startOfWeekMonday(SHIFT_CYCLE_START);
   const currentWeek = startOfWeekMonday(now);
-  const weekDiff = Math.floor((startOfLocalDay(currentWeek) - startOfLocalDay(baseWeek)) / 86400000 / 7);
+  const weekDiff = Math.round((Date.UTC(currentWeek.getFullYear(), currentWeek.getMonth(), currentWeek.getDate()) - Date.UTC(baseWeek.getFullYear(), baseWeek.getMonth(), baseWeek.getDate())) / 604800000);
   const phase = SHIFT_PHASE_BY_TEAM[team] ?? 0;
   const currentIndex = ((weekDiff + phase) % 4 + 4) % 4;
 

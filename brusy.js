@@ -77,7 +77,7 @@ function cleanDateLabel(rawDate, shift) {
   return date.replace(re, "").trim();
 }
 
-function parseDateToken(token) {
+function parseDateToken(token, year = new Date().getFullYear()) {
   const m = /^(\d{1,2})\.(\d{1,2})\.\s*(.*)$/.exec(token || "");
   if (!m) return null;
   const day = parseInt(m[1], 10);
@@ -87,7 +87,7 @@ function parseDateToken(token) {
     day,
     month,
     shift,
-    sortDate: new Date(2026, month - 1, day).toISOString()
+    sortDate: new Date(year, month - 1, day).toISOString()
   };
 }
 
@@ -278,7 +278,7 @@ function buildNameIndex(rotation) {
           shift,
           machine: n.label || "Dovolená",
           absence: true,
-          sortDate: parsed ? makeSortDateFromMonthKey(monthKey, parsed.day, parsed.month) : new Date(2026, 0, 1).toISOString()
+          sortDate: parsed ? makeSortDateFromMonthKey(monthKey, parsed.day, parsed.month) : makeSortDateFromMonthKey(monthKey, 1)
         });
       });
     });
