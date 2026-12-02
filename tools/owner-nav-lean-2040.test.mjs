@@ -1,3 +1,4 @@
+import RELEASE_METADATA from '../rak-release-metadata.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -48,7 +49,7 @@ test('early owner branch never performs authorization; only verified Supabase re
  assert(access.includes("void window.rakEnsureFeature('menu')"));
  assert(access.includes("void window.rakEnsureFeature('sync')"));
  const sw=fs.readFileSync(new URL('../sw.js',import.meta.url),'utf8');
- assert(sw.includes("'./app-admin-unlock.js?v=2.0.50'"));
+ assert(sw.includes("'./app-admin-unlock.js?v="+RELEASE_METADATA.displayVersion+"'"));
 });
 
 test('non-owner idle schedule preserves Home-first behavior and sync is still remote-only',()=>{
