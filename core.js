@@ -1,7 +1,7 @@
 // RaK 1.5 – core stav, verze a sdílené helpery aplikace.
 
 const APP_KEY = "rotace_kalkulacky_state_v123";
-const APP_VERSION = "2.0.49";
+const APP_VERSION = "2.0.51";
 window.APP_VERSION = APP_VERSION;
 const ROTATION_BUILD = "2026-06-03-" + APP_VERSION;
 window.ROTATION_BUILD = ROTATION_BUILD;
@@ -2837,6 +2837,51 @@ function getRotationDateBaseKeyFromParsed(parsedDate, monthKey) {
   return '';
 }
 
+// RaK – annual schedule skeletons for the existing team D rota.
+// Civil-date arithmetic keeps the four-week cycle independent of daylight saving.
+function rakCreateFutureRotationMonth(year, month) {
+  const base = Date.UTC(2026, 3, 27); // same anchor as SHIFT_CYCLE_START
+  const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const dates = [];
+  for (let day = 1; day <= days; day += 1) {
+    const utc = Date.UTC(year, month - 1, day);
+    const weekday = new Date(utc).getUTCDay();
+    const monday = utc - ((weekday + 6) % 7) * 86400000;
+    const phase = ((Math.round((monday - base) / (7 * 86400000)) + 1) % 4 + 4) % 4;
+    let shift = '';
+    if (phase === 0) shift = weekday === 1 || weekday === 2 ? 'R' : weekday === 5 || weekday === 6 ? 'N' : weekday === 0 ? 'N8' : '';
+    if (phase === 1) shift = weekday === 3 || weekday === 4 ? 'R' : '';
+    if (phase === 2) shift = weekday === 1 || weekday === 2 ? 'N' : weekday === 5 || weekday === 6 ? 'R' : weekday === 0 ? 'R8' : '';
+    if (phase === 3) shift = weekday === 3 || weekday === 4 ? 'N' : '';
+    if (!shift) continue;
+    const start = new Date(year, month - 1, day, shift === 'N8' ? 22 : shift === 'N' ? 18 : 6);
+    // Plant-specific closures and additional shifts remain editable by the administrator.
+    if (NO_START_HOLIDAYS.has(month + '-' + day) || getMovableHolidayInfo(start)) continue;
+    dates.push(day + '.' + month + '. ' + shift);
+  }
+  const section = (title, machines) => ({
+    title, machines: machines.slice(),
+    rows: dates.map(date => ({ date, cells: Array(machines.length).fill('') }))
+  });
+  return { hard: section('Rotace tvrdota', HARD_MACHINE_HEADERS),
+    soft: section('Rotace měkota', SOFT_MACHINE_HEADERS), notes: [] };
+}
+
+function rakEnsureFutureRotationMonths(rotation, now = new Date()) {
+  // Extend only the real baseline; never manufacture history or replace a stored month.
+  if (!rotation || !rotation.months || !Object.prototype.hasOwnProperty.call(rotation.months, '12/26')) return rotation;
+  const current = now.getFullYear();
+  for (let year = Math.max(2027, current); year <= Math.min(2099, current + 1); year += 1) {
+    for (let month = 1; month <= 12; month += 1) {
+      const key = monthKeyFromYearMonth(year, month);
+      if (!Object.prototype.hasOwnProperty.call(rotation.months, key)) {
+        rotation.months[key] = rakCreateFutureRotationMonth(year, month);
+      }
+    }
+  }
+  return rotation;
+}
+
 function normalizeRotationData(rotation) {
   const src = clone(initialRotationData);
   const incoming = rotation && rotation.months && typeof rotation.months === "object" ? rotation.months : {};
@@ -2844,7 +2889,7 @@ function normalizeRotationData(rotation) {
     const fallbackMonthData = initialRotationData.months ? initialRotationData.months[monthKey] : null;
     src.months[monthKey] = normalizeMonthForImport(monthData, fallbackMonthData);
   });
-  return src;
+  return rakEnsureFutureRotationMonths(src);
 }
 
 function defaultRotation() {
@@ -3033,7 +3078,7 @@ function parseMonthKey(monthKey) {
 
 function makeSortDateFromMonthKey(monthKey, day, month) {
   const parsed = parseMonthKey(monthKey);
-  const year = parsed ? parsed.year : 2026;
+  const year = parsed ? parsed.year : new Date().getFullYear();
   const mm = Number.isFinite(month) ? month : (parsed ? parsed.month : 1);
   const dd = Number.isFinite(day) ? day : 1;
   return new Date(year, mm - 1, dd, 12, 0, 0, 0).toISOString();

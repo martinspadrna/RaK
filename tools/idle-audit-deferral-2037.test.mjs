@@ -1,3 +1,4 @@
+import RELEASE_METADATA from '../rak-release-metadata.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -36,16 +37,16 @@ test('unused automatic stylesheet slot scan is removed without deferring establi
 
 test('offline PWA keeps critical app caches and defers optional diagnostic files intact',()=>{
   const sw=read('sw.js'),app=read('app.js');
-  assert(sw.includes("'./app.js?v=2.0.49'"),'offline app startup cache missing');
-  assert(sw.includes("'./rotace.js?v=2.0.49'"),'offline Rotation cache missing');
+  assert(sw.includes("'./app.js?v="+RELEASE_METADATA.displayVersion+"'"),'offline app startup cache missing');
+  assert(sw.includes("'./rotace.js?v="+RELEASE_METADATA.displayVersion+"'"),'offline Rotation cache missing');
   for(const f of ['rak-audit-baseline.js','rak-runtime-health.js','app-health-audits.js','app-postload-audits.js']){
     assert(app.includes('"'+f+'"'),'optional diagnostic module no longer reachable '+f);
   }
   const metadata=read('rak-release-metadata.js');
   const pkg=JSON.parse(read('package.json'));
-  assert.equal(pkg.version,'2.0.49');
-  assert(metadata.includes("displayVersion: '2.0.49'"));
-  assert(read('tools/performance-parity-17069.json').includes('"version": "2.0.49"'));
+  assert.equal(pkg.version,RELEASE_METADATA.displayVersion);
+  assert(metadata.includes("displayVersion: '"+RELEASE_METADATA.displayVersion+"'"));
+  assert(read('tools/performance-parity-17069.json').includes('"version": "'+RELEASE_METADATA.displayVersion+'"'));
   const config=read('supabase-config.js');
   if(process.env.RAK_BUILD_TARGET==='production'){
     assert(config.includes('bkqamcbkiwumsvelahxr'),'production must use only the production database');

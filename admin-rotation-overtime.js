@@ -169,7 +169,7 @@ function adminRotationOvertimeGetShiftInfoForIsoDate(value) {
   try {
     const baseWeek = adminRotationOvertimeStartOfWeekMonday(typeof SHIFT_CYCLE_START !== 'undefined' ? SHIFT_CYCLE_START : new Date(2026, 3, 27));
     const currentWeek = adminRotationOvertimeStartOfWeekMonday(probe);
-    const weekDiff = Math.floor((currentWeek.getTime() - baseWeek.getTime()) / 86400000 / 7);
+    const weekDiff = Math.round((Date.UTC(currentWeek.getFullYear(), currentWeek.getMonth(), currentWeek.getDate()) - Date.UTC(baseWeek.getFullYear(), baseWeek.getMonth(), baseWeek.getDate())) / 604800000);
     const phaseMap = (typeof SHIFT_PHASE_BY_TEAM !== 'undefined' && SHIFT_PHASE_BY_TEAM) ? SHIFT_PHASE_BY_TEAM : { B: 0, D: 1, A: 2, C: 3 };
     for (const team of teams) {
       const phase = Number(phaseMap[team]);

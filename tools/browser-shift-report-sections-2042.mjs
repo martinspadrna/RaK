@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {spawnSync} from 'node:child_process';
+import RELEASE_METADATA from '../rak-release-metadata.js';
 const root=process.cwd();
 const chrome=process.env.CHROME_BIN||['google-chrome','google-chrome-stable','chromium','chromium-browser'].map(n=>'/usr/bin/'+n).find(n=>fs.existsSync(n));
 assert(chrome,'Real Chromium required');
@@ -76,7 +77,7 @@ function probe(width){
 }
 try{
  for(const width of [320,390,768,1366]){
-  const html='<!doctype html><html><head><meta charset="utf-8"><base href="'+base+'"><link rel="stylesheet" href="features/shift-report-sections.css?v=2.0.49"><style>html,body{margin:0;padding:0}#appMenuBody{width:'+width+'px;max-width:100vw;box-sizing:border-box;padding:12px}</style></head><body><div id="appMenuBody"></div><pre id="probe">WAIT</pre><script>window.rakAdminCanOpenShiftReport=()=>true;</script><script>'+shift+'</script><script>'+polishSource+'</script><script>addEventListener("load",()=>{setTimeout(()=>{document.querySelector("#probe").textContent=JSON.stringify(('+probe.toString()+')('+width+'));},200)});</script></body></html>';
+  const html='<!doctype html><html><head><meta charset="utf-8"><base href="'+base+'"><link rel="stylesheet" href="features/shift-report-sections.css?v='+RELEASE_METADATA.moduleCacheVersion+'"><style>html,body{margin:0;padding:0}#appMenuBody{width:'+width+'px;max-width:100vw;box-sizing:border-box;padding:12px}</style></head><body><div id="appMenuBody"></div><pre id="probe">WAIT</pre><script src="rak-release-metadata.js"></script><script>window.rakAdminCanOpenShiftReport=()=>true;</script><script>'+shift+'</script><script>'+polishSource+'</script><script>addEventListener("load",()=>{setTimeout(()=>{document.querySelector("#probe").textContent=JSON.stringify(('+probe.toString()+')('+width+'));},200)});</script></body></html>';
   const file=path.join(dir,'index.html');fs.writeFileSync(file,html);
   const result=spawnSync(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--allow-file-access-from-files','--disable-background-networking','--virtual-time-budget=3500','--window-size='+Math.max(500,width)+',900','--dump-dom',pathToFileURL(file).href],{encoding:'utf8',timeout:45000,maxBuffer:5e6});
   assert.equal(result.status,0,'Chromium failed');

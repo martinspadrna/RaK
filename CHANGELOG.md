@@ -1,3 +1,15 @@
+## RaK 2.0.51 (development)
+
+- Automatická příprava prázdných měsíců pro rok 2027 a další roky podle cyklu směny D, bez přepsání existujících rozpisů.
+- Výpočet týdnů nezávislý na změně letního času; datumové funkce bez pevného výchozího roku 2026.
+- Termíny odstávek a mimořádných přesčasů zůstávají v administraci; nové měsíce jsou návrhy k ověření.
+- Pouze TEST/development, MAIN beze změny.
+
+## RaK 2.0.50 (development)
+
+- Přehled směny: zamčení bloku jej automaticky sbalí do nadpisu se zámečkem; odemčení jej znovu rozbalí. Stav zůstává zachován po znovuotevření bez změny hodnot.
+- Zachováno současné zamykání, ukládání a vymazání přehledu; doplněny kontroly rozbalení i mobilního zobrazení.
+
 ## RaK 2.0.49 (development)
 
 - **Administrace → Rozpisy → Absence:** nové tlačítko „Aktualizovat absence z Google Kalendáře“ u právě otevřeného měsíce.
