@@ -489,79 +489,35 @@ const RAK_ROTACE_EMPTY_ABSENCE_TEXT_CONTRACT_V1105 = Object.freeze({
 });
 
 function renderUpcomingShiftsPreview(limit = 10) {
-  const personView = document.getElementById("personView");
-  if (!personView) return;
-
-  const index = buildNameIndex(app.rotation);
-  const names = Object.keys(index || {}).sort((a, b) => String(a).localeCompare(String(b), 'cs'));
-  const now = typeof getPragueNow === 'function' ? getPragueNow(new Date()) : new Date();
-  const nowMs = now.getTime();
-
-  const shiftKey = (entry) => [
-    String(entry && entry.dateLabel ? entry.dateLabel : '').trim(),
-    String(entry && entry.shift ? entry.shift : '').trim().toUpperCase()
-  ].join('|');
-
-  const previewEntries = names.map(name => {
-    const model = getPersonScheduleEntries(name);
-    const nextEntry = (model.entries || []).find(entry => {
-      const end = getPersonScheduleEntryEnd(entry);
-      return end && end.getTime() > nowMs;
-    });
-    if (!nextEntry) return null;
-    const end = getPersonScheduleEntryEnd(nextEntry);
-    if (!end) return null;
-    return {
-      name,
-      dateLabel: nextEntry.dateLabel || '',
-      shift: nextEntry.shift || '',
-      target: nextEntry.target || '',
-      absence: !!nextEntry.absence,
-      endMs: end.getTime(),
-      key: shiftKey(nextEntry)
-    };
-  }).filter(Boolean);
-
-  if (!previewEntries.length) {
-    setRotaceHtmlIfChanged(personView, "<div class='smallText'>Pro teď tu ještě nejsou žádné budoucí směny.</div>", 'rotaceUpcoming-empty');
-    return;
+  const view=document.getElementById('personView');
+  if(!view)return;
+  const names=Object.keys(buildNameIndex(app.rotation)||{});
+  const now=(typeof getPragueNow==='function'?getPragueNow(new Date()):new Date()).getTime();
+  const key=e=>{const d=new Date(e.sortDate);return [d.getFullYear(),d.getMonth(),d.getDate(),e.shift].join('|');};
+  const entries=names.flatMap(name=>{
+    const e=(getPersonScheduleEntries(name).entries||[]).find(x=>getPersonScheduleEntryEnd(x)?.getTime()>now);
+    return e?[{...e,name,endMs:getPersonScheduleEntryEnd(e).getTime()}]:[];
+  });
+  const help=[];
+  for(const [monthKey,month] of Object.entries(app.rotation.months||{})){
+    for(const m of month.dayMods||[]){
+      if(m.type!=='kalirnaIn')continue;
+      const p=parseDateToken(m.date),machine=month[m.section]?.machines?.[m.cellIndex];
+      if(!p||!machine||!p.shift)continue;
+      const e={dateLabel:p.day+'.'+p.month+'.',shift:p.shift,sortDate:makeSortDateFromMonthKey(monthKey,p.day,p.month),target:machine};
+      e.endMs=getPersonScheduleEntryEnd(e)?.getTime();
+      if(e.endMs>now&&!help.some(h=>key(h)===key(e)&&h.target===machine))help.push(e);
+    }
   }
-
-  previewEntries.sort((a, b) => a.endMs - b.endMs || String(a.name).localeCompare(String(b.name), 'cs'));
-
-  const nextShift = previewEntries[0];
-  const primaryKey = nextShift.key;
-  const shiftEntries = previewEntries
-    .filter(entry => entry.key === primaryKey)
-    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'cs'));
-
-  const presentEntries = shiftEntries.filter(entry => !entry.absence).slice(0, Math.max(1, limit));
-  const presentNames = new Set(presentEntries.map(entry => entry.name));
-  const missingNames = names
-    .filter(name => !presentNames.has(name))
-    .filter((name, index, arr) => arr.indexOf(name) === index)
-    .sort((a, b) => String(a).localeCompare(String(b), 'cs'));
-
-  const title = 'Příští směna';
-  const nextShiftText = [nextShift && nextShift.dateLabel ? nextShift.dateLabel : '', nextShift && nextShift.shift ? nextShift.shift : ''].filter(Boolean).join(' - ');
-  const headerText = nextShiftText ? (title + ' ' + nextShiftText) : title;
-  const totalPeople = names.length || Math.max(presentEntries.length + missingNames.length, 1);
-  const presentCount = presentEntries.length;
-  const missingText = missingNames.length ? 'Chybí: ' + missingNames.join(', ') : 'Nikdo nebude chybět.';
-  setRotaceHtmlIfChanged(personView, [
-    '<div class="rotacePersonHeader rotaceOverviewHeader">',
-    '  <div class="rotacePersonTitle">' + escapeHtml(headerText) + '</div>',
-    '</div>',
-    '<div class="rotacePersonMeta rotaceOverviewMeta">Přítomno ' + String(presentCount) + ' z ' + String(totalPeople) + ' lidí · ' + escapeHtml(missingText) + '<br></div>',
-    '<div class="rotaceQuickCards rotacePreviewGrid rotaceOverviewGrid">',
-    presentEntries.length ? presentEntries.map(entry => [
-      '<div class="rotaceMiniCard rotaceOverviewCard rotaceShiftTaskCard" role="button" tabindex="0" data-rotation-task-person="' + escapeHtml(entry.name || '') + '" data-rotation-task-date="' + escapeHtml(entry.dateLabel || '') + '" data-rotation-task-shift="' + escapeHtml(entry.shift || '') + '" data-rotation-task-machine="' + escapeHtml(entry.target || '') + '" aria-label="3× klepni pro úkol: ' + escapeHtml(entry.name || '') + '">',
-      '  <div class="rotaceMiniTarget rotaceOverviewName">' + escapeHtml(entry.name || '') + '</div>',
-      entry.target ? '  <div class="rotaceMiniDate rotaceOverviewTarget">' + escapeHtml(entry.target || '') + '</div>' : '',
-      '</div>'
-    ].join('')).join('') : '<div class="rotaceMiniCard rotaceOverviewCard isEmpty"><div class="rotaceMiniTarget rotaceOverviewName">Nikdo není zapsaný jako přítomný.</div></div>',
-    '</div>'
-  ].join(''), 'rotaceUpcoming-preview');
+  const next=[...entries,...help].sort((a,b)=>a.endMs-b.endMs)[0];
+  if(!next){setRotaceHtmlIfChanged(view,"<div class='smallText'>Pro teď tu ještě nejsou žádné budoucí směny.</div>",'rotaceUpcoming-empty');return;}
+  const same=e=>key(e)===key(next);
+  const present=entries.filter(e=>same(e)&&!e.absence);
+  const missing=names.filter(n=>!present.some(e=>e.name===n)).sort((a,b)=>a.localeCompare(b,'cs'));
+  const cards=present.slice(0,Math.max(1,limit)).map(e=>'<div class="rotaceMiniCard rotaceOverviewCard rotaceShiftTaskCard" role="button" tabindex="0" data-rotation-task-person="'+escapeHtml(e.name)+'" data-rotation-task-date="'+escapeHtml(e.dateLabel)+'" data-rotation-task-shift="'+escapeHtml(e.shift)+'" data-rotation-task-machine="'+escapeHtml(e.target)+'" aria-label="3× klepni pro úkol: '+escapeHtml(e.name)+'"><div class="rotaceMiniTarget rotaceOverviewName">'+escapeHtml(e.name)+'</div><div class="rotaceMiniDate rotaceOverviewTarget">'+escapeHtml(e.target+(e.kalirnaOut||e.target==='Kalírna'?' →K':''))+'</div></div>');
+  help.filter(same).forEach(e=>cards.push('<div class="rotaceMiniCard rotaceOverviewCard"><div class="rotaceMiniTarget rotaceOverviewName">Kalírna k nám</div><div class="rotaceMiniDate rotaceOverviewTarget">'+escapeHtml(e.target)+' K→</div></div>'));
+  const missingText=missing.length?'Chybí: '+missing.join(', '):'Nikdo nebude chybět.';
+  setRotaceHtmlIfChanged(view,'<div class="rotacePersonHeader rotaceOverviewHeader"><div class="rotacePersonTitle">'+escapeHtml('Příští směna '+next.dateLabel+' - '+next.shift)+'</div></div><div class="rotacePersonMeta rotaceOverviewMeta">Přítomno '+present.length+' z '+names.length+' lidí · '+escapeHtml(missingText)+'<br></div><div class="rotaceQuickCards rotacePreviewGrid rotaceOverviewGrid">'+(cards.join('')||'<div class="rotaceMiniCard rotaceOverviewCard isEmpty"><div class="rotaceMiniTarget rotaceOverviewName">Nikdo není zapsaný jako přítomný.</div></div>')+'</div>','rotaceUpcoming-preview');
 }
 
 function renderPerson(name) {
