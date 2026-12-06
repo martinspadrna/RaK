@@ -491,9 +491,9 @@ const RAK_ROTACE_EMPTY_ABSENCE_TEXT_CONTRACT_V1105 = Object.freeze({
 function renderUpcomingShiftsPreview(limit = 10) {
   const view=document.getElementById('personView');
   if(!view)return;
-  const names=Object.keys(buildNameIndex(app.rotation)||{});
+  const names=Object.keys(buildNameIndex(app.rotation)||{}).sort((a,b)=>a.localeCompare(b,'cs'));
   const now=(typeof getPragueNow==='function'?getPragueNow(new Date()):new Date()).getTime();
-  const key=e=>{const d=new Date(e.sortDate);return [d.getFullYear(),d.getMonth(),d.getDate(),e.shift].join('|');};
+  const key=e=>{const d=new Date(e.sortDate);return [d.getFullYear(),d.getMonth(),d.getDate(),String(e.shift).trim().toUpperCase()].join('|');};
   const entries=names.flatMap(name=>{
     const e=(getPersonScheduleEntries(name).entries||[]).find(x=>getPersonScheduleEntryEnd(x)?.getTime()>now);
     return e?[{...e,name,endMs:getPersonScheduleEntryEnd(e).getTime()}]:[];
@@ -501,10 +501,10 @@ function renderUpcomingShiftsPreview(limit = 10) {
   const help=[];
   for(const [monthKey,month] of Object.entries(app.rotation.months||{})){
     for(const m of month.dayMods||[]){
-      if(m.type!=='kalirnaIn')continue;
+      if(m?.type!=='kalirnaIn')continue;
       const p=parseDateToken(m.date),machine=month[m.section]?.machines?.[m.cellIndex];
       if(!p||!machine||!p.shift)continue;
-      const e={dateLabel:p.day+'.'+p.month+'.',shift:p.shift,sortDate:makeSortDateFromMonthKey(monthKey,p.day,p.month),target:machine};
+      const e={dateLabel:p.day+'.'+p.month+'.',shift:String(p.shift).trim().toUpperCase(),sortDate:makeSortDateFromMonthKey(monthKey,p.day,p.month),target:machine};
       e.endMs=getPersonScheduleEntryEnd(e)?.getTime();
       if(e.endMs>now&&!help.some(h=>key(h)===key(e)&&h.target===machine))help.push(e);
     }
