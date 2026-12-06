@@ -53,7 +53,7 @@ function refreshRakMachineSettingsInBackground(bridge) {
   if (!bridge || typeof bridge.loadMachineSettings !== 'function' || typeof app === 'undefined') return;
   void bridge.loadMachineSettings()
     .then((rows) => {
-      if (Array.isArray(rows) && rows.length) app.machineSettingsRows = rows;
+      if(Array.isArray(rows)&&rows.length){const before=rakRosterFingerprint();app.machineSettingsRows=rows;rakRefreshRosterUi(before);}
     })
     .catch((settingsErr) => console.warn('Machine settings sync failed', settingsErr));
 }

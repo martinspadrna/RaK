@@ -440,6 +440,7 @@
   const REALTIME_TABLES = [
     'announcements',
     'machine_settings',
+    'rak_rotation_active_names',
     'rotation_state',
     'rotation_months',
     'rotation_entries',
@@ -3995,8 +3996,22 @@
     ];
   }
 
+  async function refreshRotationActiveNames(client){
+    try{
+      const {data,error}=await runSharedSupabaseRead('rotation.active_names',()=>client.from('rak_rotation_active_names').select('active_names').eq('singleton',true));
+      if(error||data?.length!==1)return;
+      const names=data[0].active_names;
+      if(names!==null&&(!Array.isArray(names)||names.some(n=>typeof n!=='string')))return;
+      const before=rakRosterFingerprint();
+      window.__rakRotationActiveNames=names;
+      try{localStorage.setItem(rakRosterCacheKey(),JSON.stringify(names));}catch(_){}
+      rakRefreshRosterUi(before);
+    }catch(_){}
+  }
+
   async function loadMachineSettings() {
     const client = getClient();
+    if(client&&navigator.onLine)void refreshRotationActiveNames(client);
     try {
       if (client && navigator.onLine) {
         if (hasSecureAdminContext()) {

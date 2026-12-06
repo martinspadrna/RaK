@@ -164,15 +164,6 @@
     return addActiveState(originalGetSettings());
   };
 
-  window.getActiveWorkerNames = function getActiveWorkerNamesWithToggle() {
-    const settings = window.getRakWorkerRosterSettings();
-    const names = (Array.isArray(settings && settings.workers) ? settings.workers : [])
-      .filter((worker) => worker && worker.active !== false)
-      .map((worker) => String(worker.name || '').trim())
-      .filter(Boolean);
-    return new Set(names);
-  };
-
   window.isRakWorkerActive = function isRakWorkerActive(name) {
     const wanted = String(name || '').trim();
     if (!wanted) return false;
