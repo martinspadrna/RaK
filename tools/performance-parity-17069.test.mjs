@@ -73,3 +73,20 @@ test('Windows parity runner resolves the npm lifecycle shim without changing the
  assert(script.includes("historical contract markers: unzip and \\'-tqq\\'"));
  assert(script.includes('installWindowsBaselineArchiveCompat(baselineRoot)'));
 });
+
+test('signal-terminated Chrome parent is exited, but live process group still blocks next sample',async()=>{
+ const {extractNamedDeclarations}=await import('./runtime-vm-fixture.mjs');
+ const vm=await import('node:vm');
+ const source=extractNamedDeclarations([{source:script,names:['chromeParentAlive','waitForChromeTreeExit']}]);
+ let live=false;
+ const ctx=vm.createContext({Date,POSIX_CHROME_GROUP:true,chromeProcessGroupHasLiveMembers:()=>live,delay:async()=>{}});
+ vm.runInContext(source,ctx);
+ const signaled={pid:123,exitCode:null,signalCode:'SIGTERM'};
+ assert.equal(ctx.chromeParentAlive(signaled),false);
+ assert.equal(await ctx.waitForChromeTreeExit(signaled,10),true);
+ live=true;
+ assert.equal(await ctx.waitForChromeTreeExit(signaled,5),false);
+ live=false;
+ assert.equal(ctx.chromeParentAlive({exitCode:null,signalCode:null}),true);
+ assert.equal(ctx.chromeParentAlive({exitCode:0,signalCode:null}),false);
+});

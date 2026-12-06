@@ -95,11 +95,12 @@ function chromeProcessGroupHasLiveMembers(pid){
   }
   try{process.kill(-pid,0);return true;}catch(err){return !!(err&&err.code==='EPERM');}
 }
+function chromeParentAlive(chrome){return !!(chrome&&chrome.exitCode===null&&chrome.signalCode==null);}
 async function waitForChromeTreeExit(chrome,timeoutMs){
   const end=Date.now()+timeoutMs;
   const pid=Number(chrome&&chrome.pid||0);
   while(Date.now()<end){
-    const parentAlive=!!(chrome&&chrome.exitCode===null);
+    const parentAlive=chromeParentAlive(chrome);
     const groupHasLiveMembers=POSIX_CHROME_GROUP&&pid>0&&chromeProcessGroupHasLiveMembers(pid);
     if(!parentAlive&&!groupHasLiveMembers)return true;
     await delay(50);
@@ -118,10 +119,10 @@ async function stopChromeProcessTree(chrome){
   const signal=(name)=>{
     try{
       if(POSIX_CHROME_GROUP&&pid>0)process.kill(-pid,name);
-      else if(chrome.exitCode===null)chrome.kill(name);
+      else if(chromeParentAlive(chrome))chrome.kill(name);
     }catch(err){if(!err||err.code!=='ESRCH')throw err;}
   };
-  if(chrome.exitCode!==null&&(!POSIX_CHROME_GROUP||!chromeProcessGroupHasLiveMembers(pid)))return;
+  if(!chromeParentAlive(chrome)&&(!POSIX_CHROME_GROUP||!chromeProcessGroupHasLiveMembers(pid)))return;
   signal('SIGTERM');
   if(await waitForChromeTreeExit(chrome,2500))return;
   signal('SIGKILL');

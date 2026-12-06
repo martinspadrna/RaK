@@ -1,3 +1,10 @@
+## RaK 2.0.52 (development)
+
+- Rotace a statistiky: všechny účty používají stejný synchronizovaný seznam aktivních jmen; deaktivovaní nejsou počítáni jako absence. Offline zachovává poslední načtený seznam.
+- Nový read-only databázový seznam neobsahuje přihlašovací údaje ani oprávnění. Překreslení po změně seznamu bez přepsání návrhu rozpisu.
+- Přehled příští směny zobrazuje příchozí výpomoc z kalírny jako samostatnou kartu stroje K→ a odchozí pracovníky jako Kalírna →K; výpomoc se nepřičítá do počtu vlastních pracovníků.
+- Změny pouze na TESTu; produkční nasazení až po schválení.
+
 ## RaK 2.0.51 (development)
 
 - Automatická příprava prázdných měsíců pro rok 2027 a další roky podle cyklu směny D, bez přepsání existujících rozpisů.
