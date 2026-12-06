@@ -200,11 +200,9 @@
     'game_session',
     'bug_report'
   ]);
-
   function hasClient() {
     return !!(window.supabase && typeof window.supabase.createClient === 'function');
   }
-
   function getClient() {
     if (state.client) return state.client;
     if (!hasClient()) return null;
@@ -220,12 +218,10 @@
     });
     return state.client;
   }
-
   function adminAuthEmail(accountId) {
     const id = String(accountId || '').trim();
     return /^\d{4,12}$/.test(id) ? (id + '@admin.rak.local') : '';
   }
-
   async function getAdminAuthCapabilities(options) {
     const opts = options && typeof options === 'object' ? options : {};
     const cached = state.adminAuth.capabilities;
@@ -250,7 +246,6 @@
       return unavailable;
     }
   }
-
   async function loadAdminAuthContext() {
     const client = getClient();
     if (!client) return { ok: false, reason: 'missing-client' };
@@ -272,7 +267,6 @@
     state.adminAuth.lastError = null;
     return { ok: !!context, context, session };
   }
-
   async function adminAccountRequiresAuth(accountId) {
     const client = getClient();
     const id = String(accountId || '').trim();
@@ -283,7 +277,6 @@
     if (error) return false;
     return data === true;
   }
-
   async function signInAdminAccount(accountId, password, device) {
     const client = getClient();
     const email = adminAuthEmail(accountId);
@@ -311,7 +304,6 @@
     }
     return Object.assign({ ok: true }, contextResult);
   }
-
   async function restoreAdminAuthSession(accountId, device) {
     const capabilities = await getAdminAuthCapabilities();
     if (!capabilities.available) return { ok: false, reason: 'auth-not-ready', capabilities };
@@ -332,7 +324,6 @@
     }
     return result;
   }
-
   async function signOutAdminAccount() {
     const client = getClient();
     state.adminAuth.context = null;
@@ -340,7 +331,6 @@
     const { error } = await client.auth.signOut({ scope: 'local' });
     return error ? { ok: false, error } : { ok: true };
   }
-
   async function getSignedAdminAccessToken() {
     const client = getClient();
     if (!client || !hasSignedAdminRoleContext()) return '';
@@ -348,7 +338,6 @@
     if (error) return '';
     return String(data && data.session && data.session.access_token || '');
   }
-
   async function getAdminAccessToken() {
     const client = getClient();
     if (!client || !hasSecureAdminContext()) return '';
@@ -356,28 +345,24 @@
     if (error) return '';
     return String(data && data.session && data.session.access_token || '');
   }
-
   async function listAdminAuthDevices() {
     const client = getClient();
     if (!client) return { ok: false, reason: 'missing-client', rows: [] };
     const { data, error } = await client.rpc('rak_owner_list_admin_devices');
     return error ? { ok: false, error, rows: [] } : { ok: true, rows: Array.isArray(data) ? data : [] };
   }
-
   async function revokeAdminAuthDevice(deviceId) {
     const client = getClient();
     if (!client) return { ok: false, reason: 'missing-client' };
     const { data, error } = await client.rpc('rak_owner_revoke_admin_device', { p_device_id: String(deviceId || '') });
     return error ? { ok: false, error } : (data || { ok: true });
   }
-
   async function listAdminAuthProfiles() {
     const client = getClient();
     if (!client) return { ok: false, reason: 'missing-client', rows: [] };
     const { data, error } = await client.rpc('rak_owner_list_admin_profiles');
     return error ? { ok: false, error, rows: [] } : { ok: true, rows: Array.isArray(data) ? data : [] };
   }
-
   async function createAdminSettingsBackup(snapshot, options) {
     const client = getClient();
     const opts = options && typeof options === 'object' ? options : {};
@@ -391,7 +376,6 @@
     });
     return error ? { ok: false, error } : (data || { ok: true });
   }
-
   async function listAdminSettingsBackups(limit) {
     const client = getClient();
     if (!client || !hasSecureAdminContext()) return { ok: false, reason: 'admin-auth-required', rows: [] };
@@ -399,14 +383,12 @@
     const { data, error } = await client.rpc('rak_owner_list_settings_backups_v2', { p_limit: safeLimit });
     return error ? { ok: false, error, rows: [] } : { ok: true, rows: Array.isArray(data) ? data : [] };
   }
-
   async function getAdminSettingsBackup(backupId) {
     const client = getClient();
     if (!client || !hasSecureAdminContext()) return { ok: false, reason: 'admin-auth-required' };
     const { data, error } = await client.rpc('rak_owner_get_settings_backup_v2', { p_backup_id: String(backupId || '') });
     return error ? { ok: false, error } : { ok: true, backup: data || null };
   }
-
   async function deleteAdminSettingsBackup(backupId) {
     const client = getClient();
     const id = String(backupId || '').trim();
@@ -415,7 +397,6 @@
     const { data, error } = await client.rpc('rak_owner_delete_settings_backup_v2', { p_backup_id: id });
     return error ? { ok: false, error } : (data || { ok: true, id });
   }
-
   async function writeAdminAudit(area, summary, options) {
     const client = getClient();
     const opts = options && typeof options === 'object' ? options : {};
@@ -428,7 +409,6 @@
     });
     return error ? { ok: false, error } : (data || { ok: true });
   }
-
   async function listAdminAudit(limit) {
     const client = getClient();
     if (!client || !hasSecureAdminContext()) return { ok: false, reason: 'admin-auth-required', rows: [] };
@@ -627,7 +607,6 @@
   ];
 
   const GAME_STATS_RPC_SMOKE_STORAGE_KEY = 'rak_game_stats_rpc_smoke_v1';
-
   function normalizeGameStatsRpcSmoke(raw) {
     const base = raw && typeof raw === 'object' ? raw : {};
     return {
@@ -645,7 +624,6 @@
       updatedAt: base.updatedAt || null
     };
   }
-
   function readGameStatsRpcSmokeStatus() {
     try {
       if (typeof localStorage === 'undefined') return normalizeGameStatsRpcSmoke(null);
@@ -654,7 +632,6 @@
       return normalizeGameStatsRpcSmoke(null);
     }
   }
-
   function writeGameStatsRpcSmokeStatus(next) {
     const safe = normalizeGameStatsRpcSmoke(next);
     try {
@@ -671,7 +648,6 @@
     SUPABASE_RPC_HARDENING_STATUS.lastGameStatsFallbackReason = safe.lastFallbackReason;
     return safe;
   }
-
   function rememberGameStatsRpcSmoke(kind, gameType, reason) {
     const nowIso = new Date().toISOString();
     const type = String(gameType || '').trim();
@@ -696,7 +672,6 @@
     next.updatedAt = nowIso;
     return writeGameStatsRpcSmokeStatus(next);
   }
-
   function getGameStatsRpcSmokeStatus() {
     const persisted = readGameStatsRpcSmokeStatus();
     const readyForPolicyTightening = persisted.attempts >= 3 && persisted.successes >= 3 && persisted.fallbacks === 0;
@@ -714,7 +689,6 @@
 
 
   const GAME_UI_RPC_SMOKE_STORAGE_KEY = 'rak_game_ui_rpc_smoke_v1';
-
   function normalizeGameUiRpcSmoke(raw) {
     const base = raw && typeof raw === 'object' ? raw : {};
     return {
@@ -728,7 +702,6 @@
       updatedAt: base.updatedAt || null
     };
   }
-
   function readGameUiRpcSmokeStatus() {
     try {
       if (typeof localStorage === 'undefined') return normalizeGameUiRpcSmoke(null);
@@ -737,7 +710,6 @@
       return normalizeGameUiRpcSmoke(null);
     }
   }
-
   function writeGameUiRpcSmokeStatus(next) {
     const safe = normalizeGameUiRpcSmoke(next);
     try {
@@ -753,7 +725,6 @@
     SUPABASE_RPC_HARDENING_STATUS.lastGameUiFallbackReason = safe.lastFallbackReason;
     return safe;
   }
-
   function rememberGameUiRpcSmoke(kind, reason) {
     const nowIso = new Date().toISOString();
     const next = readGameUiRpcSmokeStatus();
@@ -771,7 +742,6 @@
     next.updatedAt = nowIso;
     return writeGameUiRpcSmokeStatus(next);
   }
-
   function getGameUiRpcSmokeStatus() {
     const persisted = readGameUiRpcSmokeStatus();
     const readyForPolicyTightening = persisted.attempts >= 1 && persisted.successes >= 1 && persisted.fallbacks === 0;
@@ -792,7 +762,6 @@
     { key: 'battleship', label: 'Lodě' }
   ];
   const GAME_SESSION_RPC_SMOKE_STORAGE_KEY = 'rak_game_session_rpc_smoke_v2';
-
   function cloneSmokeCountMap(value) {
     const out = {};
     if (!value || typeof value !== 'object') return out;
@@ -804,7 +773,6 @@
     });
     return out;
   }
-
   function cloneSmokeNestedCountMap(value) {
     const out = {};
     if (!value || typeof value !== 'object') return out;
@@ -816,7 +784,6 @@
     });
     return out;
   }
-
   function normalizeGameTypeForSmoke(value) {
     const gameType = String(value || '').trim().toLowerCase();
     if (!gameType) return '';
@@ -824,7 +791,6 @@
     if (gameType === 'ships' || gameType === 'lode' || gameType === 'lodě' || gameType === 'battleship') return 'battleship';
     return gameType.slice(0, 60);
   }
-
   function inferGameTypeFromSessionPayload(inviteRow, sessionRow, boardState) {
     const candidates = [
       inviteRow && inviteRow.game_type,
@@ -839,14 +805,12 @@
     }
     return 'unknown';
   }
-
   function incrementSmokeCount(map, key) {
     const safeKey = String(key || '').trim().slice(0, 80);
     if (!safeKey) return map;
     map[safeKey] = Math.max(0, Number(map[safeKey] || 0) || 0) + 1;
     return map;
   }
-
   function incrementNestedSmokeCount(map, gameType, opType) {
     const gameKey = normalizeGameTypeForSmoke(gameType) || 'unknown';
     const opKey = String(opType || '').trim().slice(0, 80);
@@ -855,7 +819,6 @@
     map[gameKey][opKey] = Math.max(0, Number(map[gameKey][opKey] || 0) || 0) + 1;
     return map;
   }
-
   function normalizeGameSessionRpcSmoke(raw) {
     const base = raw && typeof raw === 'object' ? raw : {};
     return {
@@ -881,7 +844,6 @@
       updatedAt: base.updatedAt || null
     };
   }
-
   function readGameSessionRpcSmokeStatus() {
     try {
       if (typeof localStorage === 'undefined') return normalizeGameSessionRpcSmoke(null);
@@ -890,7 +852,6 @@
       return normalizeGameSessionRpcSmoke(null);
     }
   }
-
   function writeGameSessionRpcSmokeStatus(next) {
     const safe = normalizeGameSessionRpcSmoke(next);
     try {
@@ -909,7 +870,6 @@
     SUPABASE_RPC_HARDENING_STATUS.gameSessionRpcFallbackByType = Object.assign({}, safe.fallbackByType || {});
     return safe;
   }
-
   function rememberGameSessionRpcSmoke(kind, opType, reason, gameType) {
     const nowIso = new Date().toISOString();
     const type = String(opType || '').trim();
@@ -941,7 +901,6 @@
     next.updatedAt = nowIso;
     return writeGameSessionRpcSmokeStatus(next);
   }
-
   function getGameSessionRpcSmokeStatus() {
     const persisted = readGameSessionRpcSmokeStatus();
     const successByType = persisted.successByType || {};
@@ -1026,7 +985,6 @@
 
   let realtimeRefreshTimer = null;
   let realtimeRebindTimer = null;
-
   function rememberRealtimeEvent(payload) {
     const event = {
       table: String(payload && payload.table ? payload.table : '').trim(),
@@ -1041,7 +999,6 @@
   }
 
   const SUPABASE_REALTIME_GAME_TABLES = new Set(['game_accounts', 'game_invites', 'game_sessions', 'game_stats', 'gomoku_wins']);
-
   function isRakLadaModeActiveForBridge() {
     try {
       return !!(typeof document !== 'undefined' && document.body && document.body.classList && document.body.classList.contains('ladaMode'));
@@ -1049,7 +1006,6 @@
       return false;
     }
   }
-
   function requestRealtimeRefresh(payload) {
     const event = rememberRealtimeEvent(payload || {});
     const hidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -1105,7 +1061,6 @@
     }, delay);
   }
 
-
   function scheduleRealtimeRebind(reason, delayMs) {
     const now = Date.now();
     if (!navigator.onLine) {
@@ -1145,7 +1100,6 @@
     }, ms);
     return true;
   }
-
   function bindRealtimeSubscriptions() {
     const client = getClient();
     if (!client || !navigator.onLine) return false;
@@ -1193,7 +1147,6 @@
     }
   }
 
-
   function getBridgeText() {
     const active = state.announcements.find(item => item && item.is_active !== false) || state.announcements[0] || null;
     return active ? {
@@ -1211,7 +1164,6 @@
   }
 
   const DASHBOARD_ANNOUNCEMENT_ONLINE_STATUS_KEY = 'rak_dashboard_announcement_online_status_v1';
-
   function normalizeDashboardAnnouncementForOnline(raw) {
     const base = raw && typeof raw === 'object' ? raw : {};
     return {
@@ -1223,7 +1175,6 @@
       marquee: base.marquee === false ? false : true
     };
   }
-
   function cleanAnnouncementRow(row) {
     const out = {};
     Object.keys(row || {}).forEach((key) => {
@@ -1231,7 +1182,6 @@
     });
     return out;
   }
-
   function normalizeAnnouncementOnlineStatus(raw) {
     const base = raw && typeof raw === 'object' ? raw : {};
     return {
@@ -1249,22 +1199,18 @@
       fallback: String(base.fallback || '').slice(0, 120)
     };
   }
-
   function readDashboardAnnouncementOnlineStatus() {
     return normalizeAnnouncementOnlineStatus(safeReadJson(DASHBOARD_ANNOUNCEMENT_ONLINE_STATUS_KEY, {}));
   }
-
   function rememberDashboardAnnouncementOnlineStatus(patch) {
     const next = normalizeAnnouncementOnlineStatus(Object.assign({}, readDashboardAnnouncementOnlineStatus(), patch || {}));
     safeWriteJson(DASHBOARD_ANNOUNCEMENT_ONLINE_STATUS_KEY, next);
     return next;
   }
-
   function supabaseErrorText(err) {
     if (!err) return '';
     return String(err.message || err.details || err.hint || err.code || err.reason || err).slice(0, 240);
   }
-
   function buildAnnouncementInsertAttempts(payload, nowIso) {
     const rowFull = cleanAnnouncementRow({
       title: payload.title || null,
@@ -1285,11 +1231,9 @@
       { name: 'message-active-no-title', row: cleanAnnouncementRow({ message: payload.message, is_active: payload.is_active }) }
     ];
   }
-
   async function softDeactivateDashboardAnnouncements() {
     return { ok: false, reason: 'rpc-only', message: 'Direct announcement table fallback is disabled.' };
   }
-
   function normalizeRpcAnnouncementRow(data, fallback) {
     const row = Array.isArray(data) ? data[0] : data;
     return row && typeof row === 'object'
@@ -1306,7 +1250,6 @@
           priority: 0
         });
   }
-
   async function saveDashboardAnnouncementViaRpc(client, safe, nowIso) {
     try {
       if (!hasSecureAdminContext()) return { ok: false, reason: 'admin-auth-required', shape: 'rpc-save-v2' };
@@ -1325,7 +1268,6 @@
       return { ok: false, error: err, shape: 'rpc-save-v2' };
     }
   }
-
   async function clearDashboardAnnouncementViaRpc(client, nowIso) {
     try {
       if (!hasSecureAdminContext()) return { ok: false, reason: 'admin-auth-required', shape: 'rpc-clear-v2' };
@@ -1336,7 +1278,6 @@
       return { ok: false, error: err, shape: 'rpc-clear-v2' };
     }
   }
-
   async function saveDashboardAnnouncementOnline(payload) {
     const client = getClient();
     const nowIso = new Date().toISOString();
@@ -1385,7 +1326,6 @@
     });
     return { ok: false, reason: 'secure-rpc-failed', error: rpc && rpc.error, status };
   }
-
   async function clearDashboardAnnouncementOnline() {
     const client = getClient();
     const nowIso = new Date().toISOString();
@@ -1415,7 +1355,6 @@
     });
     return { ok: false, reason: 'secure-rpc-failed', error: result && result.error, status };
   }
-
   function getDashboardAnnouncementOnlineStatus() {
     const status = readDashboardAnnouncementOnlineStatus();
     return Object.assign({}, status, {
@@ -1429,7 +1368,6 @@
       writeMode: 'authenticated admin RPC save/clear only; active direct table fallbacks removed in 1.6.14-sec1'
     });
   }
-
   function getCanteenStatus() {
     return null;
   }
@@ -1463,7 +1401,6 @@
   const sharedReadPromises = new Map();
   const sharedWritePromises = new Map();
   const recentWriteFingerprints = new Map();
-
   function safeReadJson(key, fallback) {
     try {
       if (typeof parseLocalStorageJsonCached === 'function') {
@@ -1478,7 +1415,6 @@
       return fallback;
     }
   }
-
   function safeWriteJson(key, value) {
     try {
       const payload = JSON.stringify(value);
@@ -1494,7 +1430,6 @@
       return false;
     }
   }
-
 
   function normalizeSupabaseKeepalive(raw) {
     const base = raw && typeof raw === 'object' ? raw : {};
@@ -1523,18 +1458,15 @@
       table: 'app_keepalive'
     };
   }
-
   function readSupabaseKeepaliveState() {
     return normalizeSupabaseKeepalive(safeReadJson(SUPABASE_KEEPALIVE_STORAGE_KEY, {}));
   }
-
   function writeSupabaseKeepaliveState(next) {
     const safe = normalizeSupabaseKeepalive(next);
     Object.assign(state.keepalive, safe);
     safeWriteJson(SUPABASE_KEEPALIVE_STORAGE_KEY, safe);
     return safe;
   }
-
   function getKeepaliveLabel(status) {
     if (status === 'ok') return 'OK';
     if (status === 'possibly_paused') return 'možná paused';
@@ -1543,7 +1475,6 @@
     if (status === 'offline') return 'offline';
     return 'neznámá';
   }
-
   function ensureSupabaseKeepaliveDeviceKey() {
     try {
       let key = String(localStorage.getItem(SUPABASE_KEEPALIVE_DEVICE_KEY) || '').trim();
@@ -1559,7 +1490,6 @@
       return ('rak-memory-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).slice(0, 80);
     }
   }
-
   function classifySupabaseKeepaliveError(err) {
     const msg = String(err && (err.message || err.error_description || err.details || err.hint || err.statusText || err.code || err.status) ? (err.message || err.error_description || err.details || err.hint || err.statusText || err.code || err.status) : err || '').toLowerCase();
     const code = String(err && (err.code || err.status || err.statusCode) || '').trim();
@@ -1579,7 +1509,6 @@
     }
     return { status: 'unavailable', label: getKeepaliveLabel('unavailable'), classification: 'unknown-error', httpStatus: Number.isFinite(status) ? status : null, code };
   }
-
   function shouldRunSupabaseKeepalive(options) {
     const opts = options || {};
     if (opts.force) return { ok: true };
@@ -1607,7 +1536,6 @@
     }
     return { ok: true, current };
   }
-
   async function runSupabaseKeepalive(reason, options) {
     const opts = options || {};
     const current = readSupabaseKeepaliveState();
@@ -1696,7 +1624,6 @@
       return { ok: false, error: err, status: next };
     }
   }
-
   function scheduleSupabaseKeepalive(reason, delayMs, options) {
     const delay = Math.max(0, Number(delayMs) || 0);
     setTimeout(() => {
@@ -1704,7 +1631,6 @@
       catch (err) { console.warn('Supabase keepalive schedule failed', err); }
     }, delay);
   }
-
   function getSupabaseKeepaliveStatus() {
     const current = readSupabaseKeepaliveState();
     const online = typeof navigator !== 'undefined' ? navigator.onLine !== false : true;
@@ -1728,7 +1654,6 @@
       checkedAt: new Date().toISOString()
     });
   }
-
   function readTimedCache(key, maxAgeMs) {
     const item = safeReadJson(key, null);
     if (!item || typeof item !== 'object' || !Array.isArray(item.rows)) return null;
@@ -1741,7 +1666,6 @@
       fresh: age <= Math.max(1000, Number(maxAgeMs) || SUPABASE_GAME_CACHE_TTL_MS)
     };
   }
-
   function writeTimedCache(key, rows, kind) {
     if (!Array.isArray(rows)) return false;
     const ok = safeWriteJson(key, {
@@ -1758,7 +1682,6 @@
     }
     return ok;
   }
-
   function rememberTimedCacheHit(kind, cache) {
     state.cacheGuard.lastCacheHitAt = Date.now();
     if (cache && !cache.fresh) state.cacheGuard.staleFallbacks += 1;
@@ -1767,7 +1690,6 @@
     if (kind === 'ui') state.cacheGuard.uiCacheHits += 1;
     if (kind === 'session') state.cacheGuard.sessionCacheHits += 1;
   }
-
   async function runSharedSupabaseRead(key, work) {
     const readKey = String(key || '').trim();
     if (!readKey) return await work();
@@ -1802,7 +1724,6 @@
     }
     return String(raw.length) + ':' + String(hash >>> 0);
   }
-
   function pruneRecentWriteFingerprints() {
     const now = Date.now();
     for (const [key, item] of recentWriteFingerprints.entries()) {
@@ -1814,7 +1735,6 @@
       recentWriteFingerprints.delete(firstKey);
     }
   }
-
   async function runOptimizedSupabaseWrite(key, payload, work, options) {
     const baseKey = String(key || 'supabase.write').trim() || 'supabase.write';
     const opts = options || {};
@@ -1867,7 +1787,6 @@
     }
     return json.length.toString(36) + ':' + (hash >>> 0).toString(36);
   }
-
   function normalizeRotationPersistenceMeta(raw, fallbackSavedAt, payload) {
     const base = raw && typeof raw === 'object' ? raw : {};
     return {
@@ -1879,12 +1798,10 @@
       fingerprint: String(base.fingerprint || rotationPayloadFingerprint(payload)).slice(0, 80)
     };
   }
-
   function readCanonicalRotationState() {
     const rotation = safeReadJson(LOCAL_ROTATION_KEY, null);
     return rotation && typeof rotation === 'object' && rotation.months ? rotation : null;
   }
-
   function writeCanonicalRotationState(rotation) {
     if (!rotation || typeof rotation !== 'object' || !rotation.months) return false;
     let expected = '';
@@ -1900,12 +1817,10 @@
     state.cacheGuard.rotationStorageError = '';
     return true;
   }
-
   function getDurableRotationRequestUrl() {
     try { return new URL(DURABLE_ROTATION_REQUEST, window.location.href).href; }
     catch (_) { return DURABLE_ROTATION_REQUEST; }
   }
-
   async function persistDurableRotationState(rotation, metadata) {
     if (!rotation || typeof rotation !== 'object' || !rotation.months || typeof caches === 'undefined') return false;
     const meta = normalizeRotationPersistenceMeta(metadata, Date.now(), rotation);
@@ -1929,7 +1844,6 @@
       return false;
     }
   }
-
   async function loadDurableRotationState() {
     if (typeof caches === 'undefined') return null;
     try {
@@ -1958,7 +1872,6 @@
       return null;
     }
   }
-
   function saveLocalSnapshot(rotation, machineSettingsRows, rotationMeta) {
     const existing = readLocalSnapshot() || {};
     const explicitRotation = !!(rotation && typeof rotation === 'object' && rotation.months);
@@ -2031,13 +1944,11 @@
     }
     return compact;
   }
-
   function readLocalSnapshot() {
     const snapshot = safeReadJson(LOCAL_STATE_KEY, null);
     if (snapshot && typeof snapshot === 'object') return snapshot;
     return null;
   }
-
   function loadCachedRotationState() {
     const snapshot = readLocalSnapshot();
     if (snapshot && snapshot.rotation && typeof snapshot.rotation === 'object' && snapshot.rotation.months) {
@@ -2058,7 +1969,6 @@
     return { id: 'main', payload: rotation, updatedAt: meta.savedAt || null, revision: meta.revision,
       meta: { source: meta.source || 'local-cache', savedAt: meta.savedAt, remoteUpdatedAt: meta.remoteUpdatedAt, fingerprint: meta.fingerprint } };
   }
-
   function compareRotationOfflineCandidates(a, b) {
     if (!a) return b ? -1 : 0;
     if (!b) return 1;
@@ -2075,7 +1985,6 @@
     return (String(a.meta && a.meta.source || '') === 'durable-cache' ? 1 : 0) -
       (String(b.meta && b.meta.source || '') === 'durable-cache' ? 1 : 0);
   }
-
   async function loadBestOfflineRotationState(options) {
     const opts = options && typeof options === 'object' ? options : {};
     if (window.RakRotationLocalStore && typeof window.RakRotationLocalStore.loadBestOfflineRotationState === 'function') {
@@ -2130,7 +2039,6 @@
     state.cacheGuard.rotationOfflineError = state.cacheGuard.rotationOfflineCopies >= 2 ? '' : 'rotation-offline-single-copy';
     return selected;
   }
-
   async function persistRotationOfflineSnapshot(rotation, metadata) {
     if (window.RakRotationLocalStore && typeof window.RakRotationLocalStore.persistRotationOfflineSnapshot === 'function') {
       const result = await window.RakRotationLocalStore.persistRotationOfflineSnapshot(rotation, metadata);
@@ -2167,7 +2075,6 @@
     return { ok, copies, local: localOk, durable: durableOk, revision: meta.revision, savedAt: meta.savedAt,
       reason: ok ? (copies >= 2 ? 'verified-two-copies' : 'verified-one-copy') : 'verification-failed' };
   }
-
   async function getRotationOfflineDiagnostics() {
     if (window.RakRotationLocalStore && typeof window.RakRotationLocalStore.getRotationOfflineDiagnostics === 'function') {
       const diag = await window.RakRotationLocalStore.getRotationOfflineDiagnostics();
@@ -2206,7 +2113,6 @@
         labels: Array.isArray(review.labels) ? review.labels.slice(0, 8) : [] } : null
     };
   }
-
   function queueTaskKey(task) {
     const type = String(task && task.type ? task.type : '').trim();
     if (type === 'rotation_state') return type;
@@ -2219,7 +2125,6 @@
     if (type === 'bug_report') return type + ':' + String(task && task.entry && (task.entry.id || task.entry.created_at || task.entry.createdAt) ? (task.entry.id || task.entry.created_at || task.entry.createdAt) : '').trim();
     return type || 'unknown';
   }
-
   function estimateJsonBytes(value) {
     try { return new Blob([JSON.stringify(value || null)]).size; }
     catch (err) {
@@ -2247,7 +2152,6 @@
     }
     return next;
   }
-
   function isGameProgressQueueTaskBeforeReset(task) {
     // RAK_17059_HELD_RESET_GUARD: quarantine always survives compaction.
     if (task && task.conflict) return false;
@@ -2256,7 +2160,6 @@
     const queuedAt = Date.parse(String(task && (task.queuedAt || task.createdAt || task.created_at) || ''));
     return Number.isFinite(GAME_PROGRESS_RESET_CUTOFF_MS) && Number.isFinite(queuedAt) && queuedAt < GAME_PROGRESS_RESET_CUTOFF_MS;
   }
-
   function compactQueue(queue) {
     const source = Array.isArray(queue) ? queue : [];
     const keyed = new Map();
@@ -2306,7 +2209,6 @@
     if (['corrupt','unavailable','ambiguous'].includes(state.queueGuard.storageError)) state.queueGuard.storageError = '';
     return compacted;
   }
-
   function writeQueue(queue) {
     if (['corrupt','unavailable','ambiguous'].includes(state.queueGuard.storageError)) return false;
     try {
@@ -2323,7 +2225,6 @@
       return false;
     }
   }
-
   function enqueueTask(task) {
     const queue = readQueue();
     if (state.queueGuard.storageError) return null;
@@ -2337,16 +2238,13 @@
     const key = queueTaskKey(normalized);
     return nextQueue.slice().reverse().find(item => queueTaskKey(item) === key) || null;
   }
-
   function isLikelyOfflineError(err) {
     const msg = String(err && (err.message || err.statusText || err.code) ? (err.message || err.statusText || err.code) : err || '').toLowerCase();
     return !navigator.onLine || msg.includes('fetch') || msg.includes('network') || msg.includes('offline') || msg.includes('failed to fetch') || msg.includes('load failed');
   }
-
   function isSupabaseTimeoutError(err) {
     return !!(err && (err.code === 'RAK_SUPABASE_TIMEOUT' || err.name === 'AbortError'));
   }
-
   function isLikelyTransientError(err) {
     const msg = String(err && (err.message || err.statusText || err.code || err.status) ? (err.message || err.statusText || err.code || err.status) : err || '').toLowerCase();
     const status = Number(err && (err.status || err.statusCode || err.code));
@@ -2359,11 +2257,9 @@
       || msg.includes('connection')
       || [408, 409, 425, 429, 500, 502, 503, 504].includes(status);
   }
-
   function wait(ms) {
     return new Promise(resolve => setTimeout(resolve, Math.max(0, Number(ms) || 0)));
   }
-
   function getQueueRetryDelay(task) {
     const retries = Math.max(0, Number(task && task.retryCount) || 0);
     if (!retries) return 0;
@@ -2371,7 +2267,6 @@
     const jitter = Math.max(0, Math.min(2500, Number(task && task.retryJitterMs) || 0));
     return Math.min(SUPABASE_QUEUE_RETRY_MAX_MS, Math.max(SUPABASE_QUEUE_RETRY_BASE_MS, delay + jitter));
   }
-
   function shouldSkipQueuedTaskForBackoff(task) {
     const lastTriedAt = Number(task && task.lastTriedAt ? task.lastTriedAt : 0);
     const delay = getQueueRetryDelay(task);
@@ -2382,7 +2277,6 @@
     state.syncGuard.lastQueueBackoffAt = Date.now();
     return true;
   }
-
   function markQueuedTaskAttempt(task) {
     return Object.assign({}, task || {}, {
       lastTriedAt: Date.now(),
@@ -2390,7 +2284,6 @@
       retryCount: Math.max(0, Number(task && task.retryCount) || 0)
     });
   }
-
   function markQueuedTaskFailure(task, err) {
     const msg = String(err && (err.message || err.statusText || err.code || err.status) ? (err.message || err.statusText || err.code || err.status) : err || 'unknown').slice(0, 160);
     return Object.assign({}, task || {}, {
@@ -2401,7 +2294,6 @@
       lastTriedVersion: window.APP_VERSION || ''
     });
   }
-
   function isLikelyPermanentQueueError(err) {
     const msg = String(err && (err.message || err.statusText || err.code || err.status) ? (err.message || err.statusText || err.code || err.status) : err || '').toLowerCase();
     const status = Number(err && (err.status || err.statusCode || err.code));
@@ -2411,12 +2303,10 @@
       || msg.includes('invalid input')
       || msg.includes('not found');
   }
-
   function shouldDropInvalidQueuedTask(task, err) {
     const retries = Math.max(0, Number(task && task.retryCount) || 0);
     return isLikelyPermanentQueueError(err) && retries >= SUPABASE_QUEUE_DROP_INVALID_AFTER;
   }
-
   function withSupabaseTimeout(promise, label, timeoutMs, mode) {
     const ms = Math.max(2500, Number(timeoutMs) || SUPABASE_READ_TIMEOUT_MS);
     let timer = null;
@@ -2432,7 +2322,6 @@
       if (timer) clearTimeout(timer);
     });
   }
-
   async function runSupabaseOperation(label, work, options) {
     const opts = options || {};
     const mode = opts.mode === 'write' ? 'write' : 'read';
@@ -2465,12 +2354,10 @@
     else state.syncGuard.failedReads += 1;
     throw lastErr;
   }
-
   function rememberQueuedFallback() {
     state.syncGuard.queuedFallbacks += 1;
     state.syncGuard.lastQueuedFallbackAt = Date.now();
   }
-
   function shouldDeferOnlineWrite() {
     if (!navigator.onLine) return false;
     const queueLength = readQueue().length;
@@ -2481,12 +2368,10 @@
     state.syncGuard.lastCooldownSkipAt = Date.now();
     return true;
   }
-
   function isSupabaseRpcUnavailableError(err) {
     const text = String((err && (err.message || err.details || err.hint || err.code)) || err || '').toLowerCase();
     return /pgrst202|function .*does not exist|could not find.*function|schema cache|rpc.*not found|not found/.test(text);
   }
-
   function normalizeMachineSettingsPayload(row) {
     const settings = row && typeof row.settings_json === 'object' && row.settings_json !== null
       ? row.settings_json
@@ -2527,7 +2412,6 @@
       updated_at: new Date().toISOString()
     };
   }
-
   function machineSettingsJson(row) {
     if (row && row.settings_json && typeof row.settings_json === 'object') return row.settings_json;
     try {
@@ -2536,7 +2420,6 @@
       return {};
     }
   }
-
   function isDeletedMachineSettingsRow(row) {
     const settings = machineSettingsJson(row);
     const category = String(row && row.category || '').trim();
@@ -2545,7 +2428,6 @@
       || settings.deleted === true
       || String(settings && settings.type || '').trim() === 'admin_settings_deleted';
   }
-
   function isSpecialAdminMachineSettingsPayload(payload) {
     const category = String(payload && payload.category || '').trim();
     const key = String(payload && payload.machine_key || '').trim();
@@ -2585,7 +2467,6 @@
       || category === 'rotation_save_backup'
       || key.indexOf('ROTATION_SAVE_BACKUP_') === 0;
   }
-
   function isCredentialOrBackupMachineSettingsPayload(payload) {
     const category = String(payload && payload.category || '').trim();
     const key = String(payload && payload.machine_key || '').trim();
@@ -2605,7 +2486,6 @@
       || storedCategory === 'rotation_save_backup'
       || storedKey.indexOf('ROTATION_SAVE_BACKUP_') === 0;
   }
-
   function makeMachineSettingsRpcPayload(payload) {
     if (!isSpecialAdminMachineSettingsPayload(payload)) return payload;
     const settings = payload && payload.settings_json && typeof payload.settings_json === 'object' ? payload.settings_json : {};
@@ -2619,34 +2499,28 @@
       })
     });
   }
-
   function hasSignedAdminRoleContext() {
     const context = state.adminAuth && state.adminAuth.context;
     return !!(context && context.authenticated === true && context.account_id
       && ['owner', 'admin', 'deputy', 'foreman'].includes(String(context.role || '')));
   }
-
   function hasSecureAdminContext() {
     const context = state.adminAuth && state.adminAuth.context;
     return !!(hasSignedAdminRoleContext() && (context.role === 'owner' || context.role === 'admin'));
   }
-
   function hasAdminWriteCredential() {
     return hasSecureAdminContext();
   }
-
   function rakRevisionConflictError(message, code) {
     const err = new Error(message);
     err.code = code || 'RAK_REVISION_CONFLICT';
     err.conflict = true;
     return err;
   }
-
   function rakIsSqlRevisionConflict(err) {
     const code = String(err && (err.code || err.sqlstate || err.statusCode) || '').trim();
     return code === '40001' || /changed on another device|revision/i.test(String(err && err.message || ''));
   }
-
   async function trySaveMachineSettingsViaRpc(client, payloads, options) {
     if (!client || typeof client.rpc !== 'function' || !Array.isArray(payloads) || !payloads.length) return null;
     try {
@@ -2694,7 +2568,6 @@
       throw err;
     }
   }
-
   async function trySaveRotationStateViaRpc(client, row, options) {
     if (!client || typeof client.rpc !== 'function' || !row) return null;
     try {
@@ -2724,7 +2597,6 @@
       throw err;
     }
   }
-
   async function upsertMachineSettingsDirect(client, rows, options) {
     const list = Array.isArray(rows) ? rows : [];
     const payloads = list
@@ -2737,7 +2609,6 @@
     if (rpcResult && rpcResult.ok) return Number(rpcResult.savedCount || payloads.length) || payloads.length;
     throw new Error('secure machine settings RPC unavailable');
   }
-
   async function upsertRotationStateDirect(client, rotation, meta, options) {
     const payload = rotation && typeof rotation === 'object' ? rotation : null;
     const row = {
@@ -2760,7 +2631,6 @@
 
     throw new Error('admin rotation RPC unavailable');
   }
-
   async function upsertRotationMonthEntriesDirect(client, monthStart, label, rows) {
     // RAK_17102_MONTH_CAS: authenticated RPC + baseline revision, never direct table DELETE/INSERT.
     if (!hasSecureAdminContext()) throw new Error('Měsíční rozpis lze uložit pouze ověřeným administrátorem přes RPC.');
@@ -2805,7 +2675,6 @@
       revision: state.rotationMonthRevisions[monthKey]
     };
   }
-
   async function upsertGomokuWinDirect(client, entry) {
     const payload = {
       player_name: String(entry && entry.name ? entry.name : '').trim(),
@@ -2837,7 +2706,6 @@
     return Array.isArray(data) ? data : [];
   }
 
-
   function normalizeBugReportType(value) {
     const raw = String(value || '').trim().toLowerCase();
     if (raw.includes('nel')) return 'nelibi';
@@ -2847,7 +2715,6 @@
     if (raw.includes('chy')) return 'chyba';
     return 'ostatni';
   }
-
   function normalizeBugReportPayload(entry) {
     const source = entry && typeof entry === 'object' ? entry : {};
     const text = String(source.text || source.message || '').trim().slice(0, 4000);
@@ -2885,7 +2752,6 @@
       status: 'new'
     };
   }
-
   async function saveBugReportDirect(client, entry) {
     const row = normalizeBugReportPayload(entry);
     if (!client || typeof client.rpc !== 'function') throw new Error('bug report RPC unavailable');
@@ -2907,11 +2773,9 @@
     if (rpcError) throw rpcError;
     return Object.assign({ ok: true, row: Object.assign({}, row, { screenshot: screenshot ? { mime: screenshot.mime, width: screenshot.width, height: screenshot.height } : null }) }, rpcData || {});
   }
-
   function isBugReportUuid(value) {
     return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || '').trim());
   }
-
   function normalizeBugReportStatus(status) {
     const raw = String(status || '').trim().toLowerCase();
     if (raw === 'seen' || raw.includes('vid')) return 'seen';
@@ -2919,7 +2783,6 @@
     if (raw === 'ignored' || raw.includes('ignor')) return 'ignored';
     return 'new';
   }
-
   async function loadBugReportsDirect(client, options = {}) {
     if (!hasSecureAdminContext()) throw new Error('admin authentication required');
     const limit = Math.max(1, Math.min(80, Number(options.limit || 40) || 40));
@@ -2931,7 +2794,6 @@
     if (error) throw error;
     return { ok: true, rows: Array.isArray(data) ? data : [] };
   }
-
   async function loadBugReportScreenshotDirect(client, id) {
     const reportId = String(id || '').trim();
     if (!reportId || !isBugReportUuid(reportId)) return { ok: false, reason: 'invalid-report-id' };
@@ -2942,7 +2804,6 @@
     if (error) throw error;
     return data && typeof data === 'object' ? data : { ok: false, reason: 'invalid-response' };
   }
-
   async function updateBugReportStatusDirect(client, id, status, note = '') {
     const reportId = String(id || '').trim();
     if (!reportId) throw new Error('Chybí ID reportu.');
@@ -2960,7 +2821,6 @@
 
 
   const BUG_REPORT_DELETED_NOTE = '__rak_deleted__';
-
   async function deleteBugReportDirect(client, id) {
     const reportId = String(id || '').trim();
     if (!reportId) throw new Error('Chybí ID reportu.');
@@ -2973,46 +2833,38 @@
     return data || { ok: true, id: reportId, softDeleted: true };
   }
 
-
   function normalizeInviteCode(code) {
     return String(code || '').replace(/\D/g, '').slice(0, 4);
   }
 
   const GAME_INVITE_TTL_MS = 60 * 60 * 1000;
-
   function getGameInviteExpiryIso(nowTs) {
     const base = Number(nowTs || Date.now()) || Date.now();
     return new Date(base + GAME_INVITE_TTL_MS).toISOString();
   }
-
   function isGameInviteExpired(invite) {
     if (!invite || !invite.expires_at) return false;
     const ts = Date.parse(String(invite.expires_at));
     return Number.isFinite(ts) && ts <= Date.now();
   }
-
   function isPendingExpiredGameInvite(invite) {
     const status = String(invite && invite.status || '').toLowerCase();
     return (!status || status === 'pending' || status === 'waiting') && isGameInviteExpired(invite);
   }
-
   function makeExpiredGameInviteError() {
     const err = new Error('Tahle pozvánka už vypršela. Vytvoř novou.');
     err.code = 'INVITE_EXPIRED';
     err.reason = 'expired-invite';
     return err;
   }
-
   function gameInviteErrorMessage(err, fallback) {
     if (!err) return fallback || 'Pozvánku se nepodařilo načíst.';
     if (err.code === 'INVITE_EXPIRED' || err.reason === 'expired-invite') return 'Tahle pozvánka už vypršela. Vytvoř novou.';
     return String(err.message || fallback || 'Pozvánku se nepodařilo načíst.');
   }
-
   function gameSessionCacheKey(code) {
     return LOCAL_GAME_SESSIONS_PREFIX + encodeURIComponent(normalizeInviteCode(code));
   }
-
   function readGameSessionCache(code) {
     const inviteCode = normalizeInviteCode(code);
     if (!inviteCode) return null;
@@ -3021,7 +2873,6 @@
     rememberTimedCacheHit('session', cache);
     return Object.assign({ inviteCode, fresh: cache.fresh, savedAt: cache.savedAt, age: cache.age }, cache.rows[0]);
   }
-
   function writeGameSessionCache(code, invite, session) {
     const inviteCode = normalizeInviteCode(code || (invite && invite.invite_code));
     if (!inviteCode) return false;
@@ -3034,7 +2885,6 @@
       source: 'game_sessions'
     }], 'session');
   }
-
   function buildCachedSessionResult(code, fallbackPayload) {
     const inviteCode = normalizeInviteCode(code);
     const cached = readGameSessionCache(inviteCode);
@@ -3071,7 +2921,6 @@
     };
   }
 
-
   function normalizeSupabaseRpcJsonPayload(data) {
     if (!data) return null;
     let value = Array.isArray(data) ? (data[0] || null) : data;
@@ -3080,7 +2929,6 @@
     }
     return value && typeof value === 'object' ? value : null;
   }
-
   async function tryCreateGameInviteSessionViaRpc(client, inviteRow, sessionRow) {
     if (!client || typeof client.rpc !== 'function') return null;
     const smokeGameType = inferGameTypeFromSessionPayload(inviteRow, sessionRow, sessionRow && sessionRow.board_state);
@@ -3111,7 +2959,6 @@
       return null;
     }
   }
-
   async function tryAcceptGameInviteViaRpc(client, inviteCode, inviteeAccountNumber, boardState) {
     if (!client || typeof client.rpc !== 'function') return null;
     const code = normalizeInviteCode(inviteCode);
@@ -3147,7 +2994,6 @@
       return null;
     }
   }
-
   async function trySaveGameSessionByInviteCodeViaRpc(client, inviteCode, sessionRow, startsNewRound) {
     if (!client || typeof client.rpc !== 'function') return null;
     const code = normalizeInviteCode(inviteCode);
@@ -3182,7 +3028,6 @@
     }
   }
 
-
   async function loadGameInviteByCode(client, code) {
     const inviteCode = String(code || '').trim().toUpperCase();
     if (!inviteCode) return { ok: false, error: new Error('Chybí kód pozvánky.') };
@@ -3196,7 +3041,6 @@
     if (row && isPendingExpiredGameInvite(row)) return { ok: false, invite: row, expired: true, reason: 'expired-invite', error: makeExpiredGameInviteError() };
     return { ok: true, invite: row || null };
   }
-
   async function createGameInviteDirect(client, payload) {
     const inviteCode = String(payload && payload.code ? payload.code : '').trim().toUpperCase();
     if (!inviteCode) throw new Error('Chybí kód pozvánky.');
@@ -3256,7 +3100,6 @@
     writeGameSessionCache(inviteCode, inviteData || null, sessionData || null);
     return { invite: inviteData || null, session: sessionData || null };
   }
-
   async function acceptGameInviteDirect(client, code, inviteeAccountNumber) {
     const inviteCode = String(code || '').trim().toUpperCase();
     const invitee = String(inviteeAccountNumber || '').trim() || null;
@@ -3336,7 +3179,6 @@
     writeGameSessionCache(inviteCode, updatedInvite || invite, updatedSession || null);
     return { invite: updatedInvite || invite, session: updatedSession || null };
   }
-
   async function loadGameSessionByInviteCodeDirect(client, code) {
     const loaded = await loadGameInviteByCode(client, code);
     if (loaded && loaded.expired) return { ok: false, invite: loaded.invite || null, session: null, expired: true, reason: 'expired-invite', message: gameInviteErrorMessage(loaded.error) };
@@ -3352,7 +3194,6 @@
     writeGameSessionCache(code, loaded.invite, sessionData || null);
     return { ok: true, invite: loaded.invite, session: sessionData || null };
   }
-
   async function saveGameSessionByInviteCodeDirect(client, code, payload) {
     const loaded = await loadGameInviteByCode(client, code);
     if (loaded && loaded.expired) throw (loaded.error || makeExpiredGameInviteError());
@@ -3417,14 +3258,12 @@
   }
 
 
-
   function parseQueueTime(value) {
     if (!value) return 0;
     if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
     const parsed = Date.parse(String(value || ''));
     return Number.isFinite(parsed) ? parsed : 0;
   }
-
   function getQueueHealth(queue) {
     const list = Array.isArray(queue) ? queue : [];
     const now = Date.now();
@@ -3468,7 +3307,6 @@
       criticalAfterMs: SUPABASE_QUEUE_HEALTH_CRITICAL_AFTER_MS
     };
   }
-
   function rememberQueueHealth(queue) {
     const health = getQueueHealth(queue);
     state.syncGuard.queueHealthChecks += 1;
@@ -3486,7 +3324,6 @@
     }
     return health;
   }
-
   function getNextQueueRetryAt(queue) {
     const times = (Array.isArray(queue) ? queue : [])
       .map((task) => {
@@ -3498,7 +3335,6 @@
     if (!times.length) return null;
     return Math.min.apply(Math, times);
   }
-
   function scheduleSupabaseQueueFlush(reason, delayMs) {
     if (flushScheduleTimer || flushPromise || !navigator.onLine) return false;
     const ms = Math.max(350, Math.min(60000, Number(delayMs) || SUPABASE_QUEUE_FLUSH_IDLE_DELAY_MS));
@@ -3510,14 +3346,12 @@
     }, ms);
     return true;
   }
-
   function shouldDeferQueueFlushForHiddenPage() {
     return !!(typeof document !== 'undefined'
       && document.visibilityState === 'hidden'
       && typeof navigator !== 'undefined'
       && navigator.onLine);
   }
-
   function requestSupabaseQueueWake(reason, delayMs) {
     const now = Date.now();
     if (now - lastQueueWakeRequestAt < SUPABASE_QUEUE_WAKE_GUARD_MS) {
@@ -3559,7 +3393,6 @@
     const wakeDelay = retryDelay || delayMs || 450;
     return scheduleSupabaseQueueFlush('wake-' + String(reason || 'resume'), wakeDelay);
   }
-
   async function flushPendingWrites() {
     if (flushPromise) return flushPromise;
     // RAK_17058_QUEUE_RETRY_GUARD: schedule after clearing the active promise.
@@ -3760,7 +3593,6 @@
     });
     return flushPromise;
   }
-
   async function enqueueAndMaybeFlush(task) {
     rememberQueuedFallback();
     const queuedTask = enqueueTask(task);
@@ -3772,7 +3604,6 @@
     }
     return { ok: true, queued: true, remaining: readQueue().length };
   }
-
   async function seedFromLocalSnapshot(rotation, machineSettingsRows) {
     saveLocalSnapshot(rotation, machineSettingsRows);
     return { ok: true, seeded: false, queued: false, reason: 'admin-only-online-write' };
@@ -3800,7 +3631,6 @@
       return { ok: true, queued: true, seeded: true, reason: 'fallback' };
     }
   }
-
   async function refreshPublicData() {
     const client = getClient();
     try {
@@ -3847,7 +3677,6 @@
       return { announcements: state.announcements, cached: true };
     }
   }
-
   function monthKeyToMonthStart(monthKey) {
     const match = /^(\d{1,2})\/(\d{2})$/.exec(String(monthKey || '').trim());
     if (!match) return null;
@@ -3856,14 +3685,12 @@
     return `${year}-${String(month).padStart(2, '0')}-01`;
   }
 
-
   function monthStartToMonthKey(monthStart) {
     const raw = String(monthStart || '').trim();
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
     if (!m) return raw ? raw : '';
     return String(Number(m[2])) + '/' + String(m[1]).slice(-2);
   }
-
   function rebuildRotationFromTables(monthRows, entryRows) {
     const months = {};
     const hardMachines = Array.isArray(window.HARD_MACHINE_HEADERS) ? window.HARD_MACHINE_HEADERS.slice() : [];
@@ -3974,7 +3801,6 @@
     return { months };
   }
 
-
   function defaultMachineSettingsRows() {
     return [
       { machine_key: 'FREZKY', machine_code: 'FREZKY', machine_index: '', label: 'Frezky', category: 'frezka', cycle_time: null, dress_time: null, dress_count: null, settings_json: { machine: 'FREZKY', index: '', cycle_time: '', dress_time: '', dress_count: '' } },
@@ -3995,7 +3821,6 @@
       { machine_key: 'TBKR07-AE volné', machine_code: 'TBKR07', machine_index: 'AE volné', label: 'TBKR07-AE volné', category: 'brus', cycle_time: 60.0, dress_time: 240, dress_count: 45, settings_json: { machine: 'TBKR07', index: 'AE volné', cycle_time: '60.0', dress_time: '240', dress_count: '45' } }
     ];
   }
-
   async function refreshRotationActiveNames(client){
     try{
       const {data,error}=await runSharedSupabaseRead('rotation.active_names',()=>client.from('rak_rotation_active_names').select('active_names').eq('singleton',true));
@@ -4008,7 +3833,6 @@
       rakRefreshRosterUi(before);
     }catch(_){}
   }
-
   async function loadMachineSettings() {
     const client = getClient();
     if(client&&navigator.onLine)void refreshRotationActiveNames(client);
@@ -4066,7 +3890,6 @@
     saveLocalSnapshot(state.rotationSnapshot || null, defaults);
     return defaults;
   }
-
   async function saveMachineSettings(rows, options) {
     const client = getClient();
     if (!hasSecureAdminContext()) return { ok: false, reason: 'admin-auth-required' };
@@ -4086,7 +3909,6 @@
       return { ok: false, conflict: !!(err && err.conflict), reason: err && err.conflict ? 'revision-conflict' : 'save-failed', error: err };
     }
   }
-
   async function loadRotationMonthEntries(monthStart) {
     const client = getClient();
     const monthKey = String(monthStart || '').trim();
@@ -4125,7 +3947,6 @@
     delete state.rotationMonthRevisions[monthKey];
     return [];
   }
-
   async function saveRotationMonthEntries(monthStart, label, rows) {
     const client = getClient();
     try {
@@ -4142,7 +3963,6 @@
       return { ok: false, conflict: !!(err && err.conflict), reason: err && err.conflict ? 'revision-conflict' : 'save-failed', error: err };
     }
   }
-
   async function loadGameAccountsDirect(client, options) {
     const opts = options || {};
     const cache = readTimedCache(LOCAL_GAME_ACCOUNTS_KEY, SUPABASE_GAME_CACHE_TTL_MS);
@@ -4166,15 +3986,12 @@
       throw err;
     }
   }
-
   function gameStatsCacheKey(gameType, limit) {
     return LOCAL_GAME_STATS_PREFIX + encodeURIComponent(String(gameType || '').trim() || 'unknown') + ':' + String(Math.max(1, Math.min(100, Number(limit) || 10)));
   }
-
   function gameStatsAccountCacheKey(accountNumber) {
     return LOCAL_GAME_STATS_PREFIX + 'account:' + encodeURIComponent(String(accountNumber || '').trim() || 'unknown') + ':all';
   }
-
   function clearGameStatsCache(gameType) {
     const type = encodeURIComponent(String(gameType || '').trim() || 'unknown');
     const prefix = LOCAL_GAME_STATS_PREFIX + type + ':';
@@ -4187,7 +4004,6 @@
       keys.forEach(key => localStorage.removeItem(key));
     } catch (err) {}
   }
-
   function clearAllGameStatsCaches() {
     try {
       const keys = [];
@@ -4198,18 +4014,15 @@
       keys.forEach(cacheKey => localStorage.removeItem(cacheKey));
     } catch (err) {}
   }
-
   function gameProgressIsBeforeReset(row) {
     if (!row || String(row.game_type || '') === GAME_UI_SETTINGS_TYPE) return false;
     const ts = Date.parse(String(row.last_played_at || row.finished_at || row.updated_at || row.created_at || ''));
     return Number.isFinite(GAME_PROGRESS_RESET_CUTOFF_MS) && Number.isFinite(ts) && ts < GAME_PROGRESS_RESET_CUTOFF_MS;
   }
-
   function gameProgressQueryAfterReset(query) {
     if (!query || !GAME_PROGRESS_RESET_CUTOFF_ISO) return query;
     try { return query.gte('last_played_at', GAME_PROGRESS_RESET_CUTOFF_ISO); } catch (err) { return query; }
   }
-
   function isClientGameProgressResetAllowed(options = {}) {
     // v.1.5 (809): destruktivní maintenance reset nesmí být spustitelný běžným klientem ani z konzole.
     // Původně byl reset dostupný přes veřejný bridge/window helper a mohl přepsat game_stats/game_sessions.
@@ -4218,7 +4031,6 @@
       && typeof app !== 'undefined'
       && app.adminUnlocked === true);
   }
-
   async function resetGameProgressOnlineDirect(client, options = {}) {
     if (!isClientGameProgressResetAllowed(options)) {
       return { ok: false, disabled: true, reason: 'client-maintenance-reset-disabled' };
@@ -4249,7 +4061,6 @@
     clearAllGameStatsCaches();
     return result;
   }
-
   async function loadGameStatsForAccountDirect(client, accountNumber, options = {}) {
     const account = String(accountNumber || '').trim();
     if (!account) return [];
@@ -4299,7 +4110,6 @@
       throw err;
     }
   }
-
   async function loadGameStatsDirect(client, gameType, limit, options) {
     const type = String(gameType || '').trim();
     if (!type) return [];
@@ -4352,7 +4162,6 @@
       throw err;
     }
   }
-
 
   function getSafeGameStatNumber(value, fallback) {
     const num = Number(value);
@@ -4413,7 +4222,6 @@
     const decodedTime = decodeLowTimeGameStatMs(gameType, rawPoints);
     return decodedTime > 0 ? encodeLowTimeGameStatPoints(gameType, decodedTime) : 0;
   }
-
   function createGameStatsRpcRequiredError(gameType, source) {
     const err = new Error('Herní statistiky se nepodařilo uložit přes RPC rak_record_game_stat_delta. Přímý zápis do game_stats je správně vypnutý, protože ho blokuje RPC-only RLS.');
     err.code = 'RAK_GAME_STATS_RPC_REQUIRED';
@@ -4421,14 +4229,12 @@
     err.source = String(source || 'game_stats');
     return err;
   }
-
   function createGameUiSettingsRpcRequiredError(accountNumber) {
     const err = new Error('Nastavení herního profilu se nepodařilo uložit přes RPC rak_save_game_ui_settings. Přímý zápis do game_stats je správně vypnutý, protože ho blokuje RPC-only RLS.');
     err.code = 'RAK_GAME_UI_SETTINGS_RPC_REQUIRED';
     err.account_number = String(accountNumber || '').trim();
     return err;
   }
-
   async function tryRecordGameStatDeltaViaRpc(client, accountNumber, gameType, deltas) {
     if (!client || typeof client.rpc !== 'function') return null;
     const account = String(accountNumber || '').trim();
@@ -4462,7 +4268,6 @@
       return null;
     }
   }
-
   async function saveGameStatDirect(client, entry) {
     const accountNumber = String(entry && entry.account_number ? entry.account_number : '').trim();
     const gameType = String(entry && entry.game_type ? entry.game_type : '').trim();
@@ -4526,7 +4331,6 @@
     return existing || next;
   }
 
-
   async function getExistingGameStat(client, accountNumber, gameType) {
     const account = String(accountNumber || '').trim();
     const type = String(gameType || '').trim();
@@ -4541,7 +4345,6 @@
     if (res && res.error) throw res.error;
     return Array.isArray(res && res.data) && res.data.length ? res.data[0] : null;
   }
-
   async function bumpTttGameStat(client, accountNumber, resultKind) {
     const account = String(accountNumber || '').trim();
     if (!account) return null;
@@ -4579,7 +4382,6 @@
     // Přímý update/insert by po utažení v824 jen vyrobil 401/42501 a špinil konzoli.
     throw createGameStatsRpcRequiredError('ttt', 'bumpTttGameStat');
   }
-
   async function recordTttSessionResultByInviteCodeDirect(client, code, options) {
     const inviteCode = String(code || '').trim();
     if (!inviteCode) return { ok: false, reason: 'missing-code' };
@@ -4638,7 +4440,6 @@
     clearGameStatsCache('ttt');
     return { ok: true, session: updatedSession || sessionData, recorded: true };
   }
-
   async function loadTttHeadToHeadDirect(client, playerA, playerB, options) {
     const a = String(playerA || '').trim();
     const b = String(playerB || '').trim();
@@ -4682,7 +4483,6 @@
     writeTimedCache(cacheKey, [result], 'session');
     return result;
   }
-
   async function loadTttHeadToHeadListDirect(client, options = {}) {
     const forceRefresh = !!(options && options.force);
     const limit = Math.max(20, Math.min(500, Number(options && options.limit) || 200));
@@ -4770,11 +4570,9 @@
     return result;
   }
 
-
   function gameUiSettingsCacheKey(accountNumber) {
     return LOCAL_GAME_UI_SETTINGS_PREFIX + encodeURIComponent(String(accountNumber || '').trim() || 'unknown');
   }
-
   function getGameUiDefinitionIndex(list, id, fallback) {
     const defs = Array.isArray(list) ? list : [];
     const wanted = String(id || '').trim();
@@ -4784,18 +4582,15 @@
     const fbIdx = defs.findIndex(item => String(item && item.id || '').trim() === fb);
     return fbIdx >= 0 ? fbIdx : 0;
   }
-
   function getGameUiDefinitionId(list, index, fallback) {
     const defs = Array.isArray(list) ? list : [];
     const idx = Math.max(0, Math.min(defs.length - 1, Number(index) || 0));
     return String(defs[idx] && defs[idx].id || fallback || '').trim();
   }
-
   function normalizeGameCalendarKeys(value) {
     if (!Array.isArray(value)) return null;
     return Array.from(new Set(value.map((key) => String(key || '').trim()).filter((key) => /^(obrabeni|kalirna)-[ABCD]$/.test(key)))).slice(0, 8);
   }
-
   function normalizeGameUiSettings(entry) {
     const accountNumber = String(entry && (entry.account_number || entry.accountNumber) || '').trim();
     const appearanceRaw = String(entry && (entry.appearance_id || entry.appearanceId || entry.theme_id || entry.themeId || entry.background_id || entry.backgroundId) || '').trim();
@@ -4814,7 +4609,6 @@
       updated_at: String(entry && (entry.updated_at || entry.updatedAt) || new Date().toISOString())
     };
   }
-
   function decodeGameUiSettingsRow(row) {
     if (!row || typeof row !== 'object') return null;
     const appearance = String(row.appearance_id || row.appearanceId || row.theme_id || row.themeId || row.background_id || row.backgroundId || '').trim();
@@ -4834,7 +4628,6 @@
       source: 'account_ui_preferences_rpc'
     };
   }
-
   async function loadGameAccountUiSettingsDirect(client, accountNumber) {
     const account = String(accountNumber || '').trim();
     if (!account) return null;
@@ -4846,7 +4639,6 @@
     state.cacheGuard.uiSettingsLoads += 1;
     return row;
   }
-
   async function saveGameAccountUiSettingsDirect(client, entry) {
     const normalized = normalizeGameUiSettings(entry);
     if (!normalized.account_number) throw new Error('Chybí účet pro uložení vzhledu.');
@@ -4895,7 +4687,6 @@
       throw err;
     }
   }
-
   async function loadRotationState() {
     // RAK_17057_SYNC_TRUTH_GUARD: prove Supabase read before declaring online.
     const client = getClient();
@@ -4974,7 +4765,6 @@
 
     return null;
   }
-
   async function saveRotationState(rotation, meta, options) {
     const client = getClient();
     if (!hasAdminWriteCredential()) return { ok: false, reason: 'admin-auth-required' };
@@ -5009,7 +4799,6 @@
     }
   }
 
-
   function diagnoseSupabaseRejection(operation, error) {
     try {
       if (window.RAK_DIAGNOSTICS && typeof window.RAK_DIAGNOSTICS.diagnoseRejectedOperation === 'function') {
@@ -5018,7 +4807,6 @@
     } catch (_) {}
     return Object.freeze({ operation: 'other', reason: 'operation-rejected', codeClass: 'none', httpStatus: 0 });
   }
-
   async function applyUnplannedAbsenceChange(rotation, options) {
     const opts = options && typeof options === 'object' ? options : {};
     const client = getClient();
@@ -5080,7 +4868,6 @@
       return { ok: false, reason: diagnostic.reason, diagnostic };
     }
   }
-
   async function applyUnplannedChange(rotation, options) {
     const opts = options && typeof options === 'object' ? options : {};
     const client = getClient();
@@ -5147,7 +4934,6 @@
       return { ok: false, reason: diagnostic.reason, diagnostic };
     }
   }
-
   async function listRotationBackups(options) {
     const client = getClient();
     const opts = options || {};
@@ -5166,7 +4952,6 @@
       return { ok: false, error: err, backups: [] };
     }
   }
-
   async function restoreRotationBackup(backupId, options) {
     const client = getClient();
     const opts = options || {};
@@ -5199,7 +4984,6 @@
       return { ok: false, error: err };
     }
   }
-
   async function loadGomokuWins(limit, options) {
     const client = getClient();
     if (!client || !navigator.onLine) return [];
@@ -5221,7 +5005,6 @@
       return [];
     }
   }
-
   async function sendGomokuWin(entry) {
     const client = getClient();
     try {
@@ -5241,7 +5024,6 @@
       return { ok: false, error: err };
     }
   }
-
 
   function getSupabasePolicyRiskHealth() {
     const snapshot = Array.isArray(SUPABASE_POLICY_AUDIT_SNAPSHOT) ? SUPABASE_POLICY_AUDIT_SNAPSHOT : [];
@@ -5279,7 +5061,6 @@
       findings: snapshot.map(item => Object.assign({}, item)).slice(0, 20)
     };
   }
-
 
   function getSupabaseHardeningReadiness() {
     const gameStatsSmoke = getGameStatsRpcSmokeStatus();
@@ -5323,7 +5104,6 @@
       keepaliveStatus: keepalive
     };
   }
-
   function getSupabaseStructureHealth() {
     const issues = [];
     const warnings = [];
@@ -5404,7 +5184,6 @@
       checkedAt: new Date().toISOString()
     };
   }
-
   function getSupabasePerformanceHealth() {
     const queue = readQueue();
     const queueHealth = getQueueHealth(queue);
@@ -5467,7 +5246,6 @@
       checkedAt: new Date().toISOString()
     };
   }
-
   function getSupabaseHardeningStatus() {
     const queue = readQueue();
     const queueHealth = rememberQueueHealth(queue);
@@ -5509,7 +5287,6 @@
     const failure=/permission|unauthoriz|forbidden|row-level|401|403|auth/.test(reason)?'oprávnění':/timeout|timed out|vypršel/.test(reason)?'časový limit':/network|offline|fetch|connection/.test(reason)?'připojení':/rate limit|429/.test(reason)?'omezení serveru':'nepotvrzené uložení';
     return {type:Object.prototype.hasOwnProperty.call(labels,type)?type:'unknown',label:labels[type]||'neznámá položka',retries:Math.max(0,Number(task&&task.retryCount||0)),conflict:!!(task&&task.conflict),failure};
   }
-
   function getSyncUiStatus() {
     // RAK_17057_STATUS_GUARD: only a fresh, successful Supabase read warrants green.
     const cached = readLocalSnapshot();
@@ -5603,7 +5380,6 @@
   }
 
   window.sendGomokuWin = sendGomokuWin;
-
   async function countAdminRowsDirect(client, table, configure) {
     try {
       let query = client.from(table).select('*', { count: 'exact', head: true });
@@ -5615,7 +5391,6 @@
       return null;
     }
   }
-
   async function getAdminServiceSnapshotDirect(client) {
     if (!hasSecureAdminContext()) throw new Error('admin authentication required');
     const { data, error } = await runSupabaseOperation('admin.service_snapshot_v2', () => client.rpc('rak_admin_service_snapshot_v2'), { mode: 'read', attempts: 1, timeoutMs: 12000 });
@@ -5626,7 +5401,6 @@
       profileUiStorage: 'game_stats:' + GAME_UI_SETTINGS_TYPE
     });
   }
-
   async function cleanupExpiredGameInvitesDirect(client) {
     if (!hasSecureAdminContext()) throw new Error('admin authentication required');
     const { data, error } = await runSupabaseOperation('admin.cleanup_expired_game_invites_v2', () => client.rpc(
@@ -5635,7 +5409,6 @@
     if (error) throw error;
     return { ok: true, data: data || null, at: new Date().toISOString() };
   }
-
   function getShiftOverviewIdentity() {
     const context = state.adminAuth.context;
     const selected = typeof window.rakAdminGetActiveAccountId === 'function' ? window.rakAdminGetActiveAccountId() : '';
@@ -5643,12 +5416,10 @@
         || !context.session_id || String(selected) !== String(context.account_id)) return null;
     return { userId: String(context.user_id), accountId: String(context.account_id) };
   }
-
   async function ensureShiftOverviewIdentity() {
     await loadAdminAuthContext();
     return getShiftOverviewIdentity();
   }
-
   async function shiftOverviewRpc(identity, name, args) {
     const matches = () => {
       const current = getShiftOverviewIdentity();
@@ -6143,7 +5914,6 @@
   // reserializing them, so a private export can contain the original stored bytes.
   const rakQueueConflictExportReceipts = new Map();
   const rakQueueConflictReviewReceipts = new Map();
-
   function rakQueueRawObjectSlices(raw) {
     const text = String(raw || '');
     const slices = [];
@@ -6173,14 +5943,12 @@
     }
     return slices;
   }
-
   function rakQueueConflictSignature(rawItem, queueIndex) {
     const source = String(queueIndex) + '\u0000' + String(rawItem || '');
     let hash = 2166136261;
     for (let i = 0; i < source.length; i += 1) hash = Math.imul(hash ^ source.charCodeAt(i), 16777619);
     return (hash >>> 0).toString(16) + ':' + source.length;
   }
-
   function rakRemoveRawQueueItem(raw, queueIndex) {
     const text = String(raw || '');
     let queue;
@@ -6200,14 +5968,12 @@
       return { ok: true, nextRaw, next };
     } catch (_) { return { ok: false, reason: 'rewrite-verification-failed' }; }
   }
-
   function rakQueueConflictCategory(type) {
     const value = String(type || '');
     if (value === 'rotation_state' || value === 'rotation_month_entries') return 'rozpis';
     if (value === 'machine_settings') return 'stroj';
     return 'ostatní';
   }
-
   function getRakQueueConflictItems() {
     let raw, queue;
     try { raw = localStorage.getItem(LOCAL_QUEUE_KEY); queue = raw ? JSON.parse(raw) : []; }
@@ -6234,7 +6000,6 @@
     });
     return { ok: true, items, total: items.length };
   }
-
   function downloadRakQueueConflictItem(queueIndex, expectedSignature) {
     try {
       const raw = localStorage.getItem(LOCAL_QUEUE_KEY);
@@ -6263,7 +6028,6 @@
       return { ok: true, signature, byteLength: new TextEncoder().encode(slices[index].raw).byteLength };
     } catch (_) { return { ok: false, reason: 'export-failed' }; }
   }
-
   async function reviewRakQueueConflictOnDemand(queueIndex, expectedSignature) {
     const blocked = reason => ({ ok: false, reason, readOnly: true, atomicWritePerformed: false, serverContentCompared: false });
     if (typeof navigator === 'undefined' || !navigator.onLine) return blocked('offline');
@@ -6312,7 +6076,6 @@
         serverContentCompared: false, atomicWritePerformed: false, checkedAt: new Date().toISOString() };
     } catch (_) { return blocked('server-check-failed'); }
   }
-
   function discardRakQueueConflictItem(queueIndex, expectedSignature) {
     const denied = reason => ({ ok: false, reason, removed: 0 });
     if (!hasSecureAdminContext()) return denied('admin-auth-required');

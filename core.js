@@ -13,7 +13,6 @@ const KNOWN_STAT_NAMES = new Set(["Blažek", "Kmínek", "Kříž", "Novotný", "
 
 
 const NO_START_HOLIDAYS = new Set(["1-1", "5-1", "5-8", "7-5", "7-6", "9-28", "10-17", "10-28", "12-24", "12-25", "12-26"]);
-
 function dateKeyMD(date) {
   return (date.getMonth() + 1) + "-" + date.getDate();
 }
@@ -81,36 +80,30 @@ const RAK_SPECIAL_DAYS_SETTINGS_KEY = 'SPECIAL_DAYS_SETTINGS';
 const RAK_SPECIAL_DAYS_SETTINGS_CATEGORY = 'special_days_settings';
 window.RAK_SPECIAL_DAYS_SETTINGS_KEY = RAK_SPECIAL_DAYS_SETTINGS_KEY;
 window.RAK_SPECIAL_DAYS_SETTINGS_CATEGORY = RAK_SPECIAL_DAYS_SETTINGS_CATEGORY;
-
 function dateKeyISO(date) {
   const d = date instanceof Date ? date : new Date(date);
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
-
 function parseRotationOvertimeSettingsJson(value) {
   if (value && typeof value === 'object') return value;
   if (!value) return {};
   try { return JSON.parse(String(value)); } catch (err) { return {}; }
 }
-
 function isValidRotationOvertimeIsoDate(value) {
   const raw = String(value || '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return false;
   const date = new Date(raw + 'T00:00:00');
   return !Number.isNaN(date.getTime()) && dateKeyISO(date) === raw;
 }
-
 function getRotationOvertimeSettingsRow() {
   const rows = (typeof app !== 'undefined' && app && Array.isArray(app.machineSettingsRows)) ? app.machineSettingsRows : [];
   return rows.find((row) => String(row && row.category || '').trim() === ROTATION_OVERTIME_SETTINGS_CATEGORY)
     || rows.find((row) => String(row && row.machine_key || '').trim() === ROTATION_OVERTIME_SETTINGS_MACHINE_KEY)
     || null;
 }
-
 function hasRotationOvertimeCustomSettings() {
   return !!getRotationOvertimeSettingsRow();
 }
-
 function normalizeRotationOvertimeEntry(item) {
   const src = item && typeof item === 'object' ? item : { date: item };
   const date = String(src.date || src.iso || src.day || '').trim();
@@ -126,7 +119,6 @@ function normalizeRotationOvertimeEntry(item) {
 
 const ROTATION_OVERTIME_DEFAULT_SEED_VERSION = 129;
 window.ROTATION_OVERTIME_DEFAULT_SEED_VERSION = ROTATION_OVERTIME_DEFAULT_SEED_VERSION;
-
 function getRotationOvertimeDefaultDateList() {
   const dates = new Set();
   try { SPECIAL_OVERTIME_SUNDAY_NIGHTS_2025.forEach((date) => dates.add(date)); } catch (err) {}
@@ -142,7 +134,6 @@ function getRotationOvertimeDefaultDateList() {
   } catch (err) {}
   return Array.from(dates).filter(isValidRotationOvertimeIsoDate).sort();
 }
-
 function getDefaultRotationOvertimeEntries() {
   return getRotationOvertimeDefaultDateList().map((date) => ({
     date,
@@ -150,7 +141,6 @@ function getDefaultRotationOvertimeEntries() {
     note: SPECIAL_OVERTIME_MO_ONLY_SUNDAYS_2026.has(date) ? 'Jen MO' : ''
   }));
 }
-
 function mergeRotationOvertimeDefaultSeedEntries(map, settings) {
   const currentSeed = Number(settings && (settings.defaultSeedVersion || settings.seedVersion || settings.default_seed_version));
   if (Number.isFinite(currentSeed) && currentSeed >= ROTATION_OVERTIME_DEFAULT_SEED_VERSION) return map;
@@ -159,7 +149,6 @@ function mergeRotationOvertimeDefaultSeedEntries(map, settings) {
   });
   return map;
 }
-
 function getRotationOvertimeSettings() {
   const row = getRotationOvertimeSettingsRow();
   if (!row) return { type: ROTATION_OVERTIME_SETTINGS_CATEGORY, custom: false, entries: getDefaultRotationOvertimeEntries() };
@@ -180,35 +169,29 @@ function getRotationOvertimeSettings() {
     entries: Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date))
   };
 }
-
 function getRotationOvertimeDateSet() {
   const settings = getRotationOvertimeSettings();
   return new Set((Array.isArray(settings.entries) ? settings.entries : []).map((entry) => entry.date).filter(Boolean));
 }
-
 function getRotationOvertimeMoOnlyDateSet() {
   const settings = getRotationOvertimeSettings();
   return new Set((Array.isArray(settings.entries) ? settings.entries : []).filter((entry) => entry && entry.to === false).map((entry) => entry.date).filter(Boolean));
 }
-
 function getRotationOvertimeToDateSet() {
   const settings = getRotationOvertimeSettings();
   return new Set((Array.isArray(settings.entries) ? settings.entries : []).filter((entry) => entry && entry.to !== false).map((entry) => entry.date).filter(Boolean));
 }
-
 function getSpecialOvertimeSundayNightDateSet() {
   // Od 1.129 se rozpisové přesčasy drží jako samostatný zdroj pravdy.
   // Pokud existuje starší/uživatelské nastavení kantýny, defaulty 2025/2026 se s ním jen sloučí
   // v getDefaultRotationOvertimeEntries(), aby historické roky ze správy přesčasů nevypadly.
   return getRotationOvertimeDateSet();
 }
-
 function isSpecialOvertimeSundayNight(date) {
   const d = date instanceof Date ? date : new Date(date);
   const set = getSpecialOvertimeSundayNightDateSet();
   return d.getDay() === 0 && !!(set && typeof set.has === 'function' && set.has(dateKeyISO(d)));
 }
-
 function isSpecialOvertimeSundayMoOnly(date) {
   const d = date instanceof Date ? date : new Date(date);
   const allSet = getSpecialOvertimeSundayNightDateSet();
@@ -218,7 +201,6 @@ function isSpecialOvertimeSundayMoOnly(date) {
     && !!(allSet && typeof allSet.has === 'function' && allSet.has(key))
     && !!(moOnlySet && typeof moOnlySet.has === 'function' && moOnlySet.has(key));
 }
-
 function isSpecialOvertimeSundayTo(date) {
   const d = date instanceof Date ? date : new Date(date);
   const allSet = getSpecialOvertimeSundayNightDateSet();
@@ -234,15 +216,12 @@ window.getRotationOvertimeMoOnlyDateSet = getRotationOvertimeMoOnlyDateSet;
 window.getRotationOvertimeToDateSet = getRotationOvertimeToDateSet;
 window.isSpecialOvertimeSundayMoOnly = isSpecialOvertimeSundayMoOnly;
 window.isSpecialOvertimeSundayTo = isSpecialOvertimeSundayTo;
-
 function getSpecialSundayNightStartHour(date, fallbackHour = 22) {
   return isSpecialOvertimeSundayNight(date) ? 18 : fallbackHour;
 }
-
 function isShiftStartBlocked(date) {
   return !!getSpecialWorkInfo(date);
 }
-
 function getEasterSundayDate(year) {
   const y = Number(year);
   if (!Number.isFinite(y) || y < 1900 || y > 2200) return null;
@@ -262,7 +241,6 @@ function getEasterSundayDate(year) {
   const day = ((h + l - 7 * m + 114) % 31) + 1;
   return new Date(y, month - 1, day, 12, 0, 0, 0);
 }
-
 function getMovableHolidayInfo(now) {
   const source = now instanceof Date ? now : new Date(now || new Date());
   if (Number.isNaN(source.getTime())) return null;
@@ -277,13 +255,11 @@ function getMovableHolidayInfo(now) {
   if (key === dateKeyISO(easterMonday)) return { type: "holiday", label: "Velikonoční pondělí" };
   return null;
 }
-
 function rakSpecialDaysSettingsJson(row) {
   if (row && row.settings_json && typeof row.settings_json === 'object') return row.settings_json;
   try { return row && row.settings_json ? JSON.parse(String(row.settings_json)) : {}; }
   catch (err) { return {}; }
 }
-
 function isRakSpecialDaysSettingsRow(row) {
   const settings = rakSpecialDaysSettingsJson(row);
   return String(row && row.category || '').trim() === RAK_SPECIAL_DAYS_SETTINGS_CATEGORY
@@ -291,14 +267,12 @@ function isRakSpecialDaysSettingsRow(row) {
     || String(settings && settings.stored_category || '').trim() === RAK_SPECIAL_DAYS_SETTINGS_CATEGORY
     || String(settings && settings.admin_settings_key || '').trim() === RAK_SPECIAL_DAYS_SETTINGS_KEY;
 }
-
 function isRakSpecialDayIsoDate(value) {
   const raw = String(value || '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return false;
   const date = new Date(raw + 'T00:00:00');
   return !Number.isNaN(date.getTime()) && dateKeyISO(date) === raw;
 }
-
 function normalizeRakSpecialDayEntry(entry) {
   const source = entry && typeof entry === 'object' ? entry : {};
   const date = String(source.date || source.iso || source.day || '').trim();
@@ -308,7 +282,6 @@ function normalizeRakSpecialDayEntry(entry) {
   const label = String(source.label || source.name || (type === 'holiday' ? 'Volno' : 'Odstávka')).trim();
   return { date, type, label };
 }
-
 function normalizeRakSpecialDaysSettings(settings) {
   const raw = settings && typeof settings === 'object' ? settings : {};
   const source = raw.specialDays && typeof raw.specialDays === 'object' ? raw.specialDays : raw;
@@ -327,13 +300,11 @@ function normalizeRakSpecialDaysSettings(settings) {
     days
   };
 }
-
 function getRakSpecialDaysSettings() {
   const rows = (typeof app !== 'undefined' && app && Array.isArray(app.machineSettingsRows)) ? app.machineSettingsRows : [];
   const row = rows.find(isRakSpecialDaysSettingsRow);
   return normalizeRakSpecialDaysSettings(row ? rakSpecialDaysSettingsJson(row) : null);
 }
-
 function getRakSpecialDayInfo(now) {
   const date = now instanceof Date ? now : new Date(now || new Date());
   if (Number.isNaN(date.getTime())) return null;
@@ -343,7 +314,6 @@ function getRakSpecialDayInfo(now) {
   if (!entry) return null;
   return { type: entry.type || 'shutdown', label: entry.label || 'Odstávka' };
 }
-
 function makeRakSpecialDaysSettingsRow(settings) {
   const safe = normalizeRakSpecialDaysSettings(settings);
   return {
@@ -359,7 +329,6 @@ function makeRakSpecialDaysSettingsRow(settings) {
     settings_json: Object.assign({ machine: 'APP', index: 'special-days' }, safe)
   };
 }
-
 function mergeRakSpecialDaysSettingsRows(settings) {
   const base = Array.isArray(app && app.machineSettingsRows) ? app.machineSettingsRows : [];
   const rows = base.filter((row) => !isRakSpecialDaysSettingsRow(row));
@@ -375,31 +344,26 @@ const RAK_CALENDAR_NOTE_DEFS = [
 window.RAK_CALENDAR_NOTES_SETTINGS_KEY = RAK_CALENDAR_NOTES_SETTINGS_KEY;
 window.RAK_CALENDAR_NOTES_SETTINGS_CATEGORY = RAK_CALENDAR_NOTES_SETTINGS_CATEGORY;
 window.RAK_CALENDAR_NOTE_DEFS = RAK_CALENDAR_NOTE_DEFS;
-
 function rakCalendarNotesSettingsJson(row) {
   if (row && row.settings_json && typeof row.settings_json === 'object') return row.settings_json;
   try { return row && row.settings_json ? JSON.parse(String(row.settings_json)) : {}; }
   catch (err) { return {}; }
 }
-
 function isRakCalendarNotesSettingsRow(row) {
   return String(row && row.category || '').trim() === RAK_CALENDAR_NOTES_SETTINGS_CATEGORY
     || String(row && row.machine_key || '').trim() === RAK_CALENDAR_NOTES_SETTINGS_KEY;
 }
-
 function normalizeRakCalendarNotesSettings(settings) {
   const raw = settings && typeof settings === 'object' ? settings : {};
   const prefs = {};
   RAK_CALENDAR_NOTE_DEFS.forEach((def) => { prefs[def.id] = raw[def.id] !== false; });
   return prefs;
 }
-
 function getRakCalendarNotesSettings() {
   const rows = (typeof app !== 'undefined' && app && Array.isArray(app.machineSettingsRows)) ? app.machineSettingsRows : [];
   const row = rows.find(isRakCalendarNotesSettingsRow);
   return normalizeRakCalendarNotesSettings(row ? rakCalendarNotesSettingsJson(row) : null);
 }
-
 function makeRakCalendarNotesSettingsRow(settings) {
   const safe = normalizeRakCalendarNotesSettings(settings);
   return {
@@ -415,7 +379,6 @@ function makeRakCalendarNotesSettingsRow(settings) {
     settings_json: Object.assign({ machine: 'APP', index: 'calendar-notes' }, safe)
   };
 }
-
 function mergeRakCalendarNotesSettingsRows(settings) {
   const base = Array.isArray(app && app.machineSettingsRows) ? app.machineSettingsRows : [];
   const rows = base.filter((row) => !isRakCalendarNotesSettingsRow(row));
@@ -423,11 +386,9 @@ function mergeRakCalendarNotesSettingsRows(settings) {
   return rows;
 }
 window.getRakCalendarNotesSettings = getRakCalendarNotesSettings;
-
 function rakSpecialDaysTodayIso() {
   return dateKeyISO(new Date());
 }
-
 function readRakSpecialDaysEntriesFromRoot(root) {
   const scope = root || document.getElementById('appMenuBody') || document;
   const entries = [];
@@ -454,14 +415,12 @@ function readRakSpecialDaysEntriesFromRoot(root) {
     duplicateCount
   };
 }
-
 function rakSpecialDaysIsoToCzechDate(value) {
   const raw = String(value || '').trim();
   const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return raw;
   return String(Number(match[3])) + '.' + String(Number(match[2])) + '.' + match[1];
 }
-
 function adminSpecialDaysStatusItemHtml(label, value, detail, state) {
   const safeState = state || 'ok';
   return [
@@ -472,7 +431,6 @@ function adminSpecialDaysStatusItemHtml(label, value, detail, state) {
     '</div>'
   ].join('');
 }
-
 function buildAdminSpecialDaysStatusHtml(input) {
   const source = input && typeof input === 'object' && Array.isArray(input.days)
     ? input
@@ -520,7 +478,6 @@ function buildAdminSpecialDaysStatusHtml(input) {
     '</details>'
   ].join('');
 }
-
 function adminSpecialDaysRefreshStatus(root) {
   const scope = root || document.getElementById('appMenuBody') || document;
   const box = scope.querySelector ? scope.querySelector('#adminSpecialDaysStatus') : null;
@@ -534,7 +491,6 @@ function adminSpecialDaysRefreshStatus(root) {
     box.replaceWith(next);
   }
 }
-
 function adminSpecialDayRowHtml(entry) {
   const safe = entry && typeof entry === 'object' ? entry : {};
   const type = String(safe.type || 'shutdown');
@@ -549,7 +505,6 @@ function adminSpecialDayRowHtml(entry) {
     '</tr>'
   ].join('');
 }
-
 function buildAdminSpecialDaysSettingsHtml() {
   const settings = getRakSpecialDaysSettings();
   const days = Array.isArray(settings.days) ? settings.days : [];
@@ -585,7 +540,6 @@ function buildAdminSpecialDaysSettingsHtml() {
     groups
   ].join('');
 }
-
 function readAdminSpecialDaysSettingsFromDom() {
   const days = [];
   document.querySelectorAll('#appMenuBody tr[data-special-day-row]').forEach((tr) => {
@@ -604,13 +558,11 @@ const RAK_WORKER_ROSTER_SETTINGS_KEY = 'WORKER_ROSTER_SETTINGS';
 const RAK_WORKER_ROSTER_SETTINGS_CATEGORY = 'worker_roster_settings';
 window.RAK_WORKER_ROSTER_SETTINGS_KEY = RAK_WORKER_ROSTER_SETTINGS_KEY;
 window.RAK_WORKER_ROSTER_SETTINGS_CATEGORY = RAK_WORKER_ROSTER_SETTINGS_CATEGORY;
-
 function rakWorkerRosterSettingsJson(row) {
   if (row && row.settings_json && typeof row.settings_json === 'object') return row.settings_json;
   try { return row && row.settings_json ? JSON.parse(String(row.settings_json)) : {}; }
   catch (err) { return {}; }
 }
-
 function isRakWorkerRosterSettingsRow(row) {
   const settings = rakWorkerRosterSettingsJson(row);
   return String(row && row.category || '').trim() === RAK_WORKER_ROSTER_SETTINGS_CATEGORY
@@ -621,7 +573,6 @@ function isRakWorkerRosterSettingsRow(row) {
 
 const RAK_WORKER_MACHINE_GROUPS = ['MSK', 'MFK', 'TNK', 'TBK', 'TPKW01', 'TPKW02'];
 window.RAK_WORKER_MACHINE_GROUPS = RAK_WORKER_MACHINE_GROUPS;
-
 function normalizeRakWorkerLoginNumber(value) {
   return String(value || '').trim().replace(/\D/g, '').slice(0, 4);
 }
@@ -637,7 +588,6 @@ function rakWorkerRosterActiveValue17007(entry) {
   if (raw === false || raw === 0 || raw === '0') return false;
   return !/^(?:false|ne|no|off|inactive)$/i.test(String(raw || '').trim());
 }
-
 function normalizeRakWorkerEntry(entry) {
   if (entry && typeof entry === 'string') {
     const name = entry.trim();
@@ -677,7 +627,6 @@ function rakCalendarAssignmentLabel(value) {
 window.normalizeRakCalendarAssignmentKey = normalizeRakCalendarAssignmentKey;
 window.rakCalendarAssignmentTeam = rakCalendarAssignmentTeam;
 window.rakCalendarAssignmentLabel = rakCalendarAssignmentLabel;
-
 function normalizeRakApplicationAccountEntry(entry) {
   if (!entry || typeof entry !== 'object') return null;
   const name = String(entry.name || '').trim();
@@ -692,7 +641,6 @@ function normalizeRakApplicationAccountEntry(entry) {
   const shiftTeam = rakCalendarAssignmentTeam(calendarAssignment);
   return { name, loginNumber, shiftTeam, calendarAssignment };
 }
-
 function normalizeRakWorkerRosterSettings(settings) {
   const raw = settings && typeof settings === 'object' ? settings : {};
   const source = Array.isArray(raw.workers) ? raw.workers : (Array.isArray(raw.names) ? raw.names : []);
@@ -720,19 +668,16 @@ function normalizeRakWorkerRosterSettings(settings) {
     appAccounts
   };
 }
-
 function getRakWorkerRosterSettingsRow() {
   const rows = (typeof app !== 'undefined' && app && Array.isArray(app.machineSettingsRows)) ? app.machineSettingsRows : [];
   return rows.find(isRakWorkerRosterSettingsRow) || null;
 }
-
 function getRakWorkerRosterSettings() {
   const row = getRakWorkerRosterSettingsRow();
   if (!row) return { type: RAK_WORKER_ROSTER_SETTINGS_CATEGORY, custom: false, workers: Array.from(KNOWN_STAT_NAMES).map((name) => ({ name, loginNumber: '', machines: [], active: true })) };
   return normalizeRakWorkerRosterSettings(rakWorkerRosterSettingsJson(row));
 }
 window.getRakWorkerRosterSettings = getRakWorkerRosterSettings;
-
 function rakRosterCacheKey(){return 'rak_active_names:'+window.SUPABASE_CONFIG?.url;}
 function rakRosterFingerprint(){return typeof getActiveWorkerNames==='function'?[...getActiveWorkerNames()].sort().join('|'):'';}
 function rakRefreshRosterUi(before){
@@ -740,7 +685,6 @@ function rakRefreshRosterUi(before){
   if(!app.adminRotationDirty&&!document.getElementById('adminRotationEditor'))window.renderRotace?.();
   window.updateDashboard?.();
 }
-
 function getActiveWorkerNames() {
   const settings = getRakWorkerRosterSettings();
   const workers = Array.isArray(settings.workers) ? settings.workers : [];
@@ -750,26 +694,22 @@ function getActiveWorkerNames() {
   return new Set(names.length ? names : Array.from(KNOWN_STAT_NAMES));
 }
 window.getActiveWorkerNames = getActiveWorkerNames;
-
 function getWorkerRosterEntry(name) {
   const wanted = String(name || '').trim();
   if (!wanted) return null;
   const settings = getRakWorkerRosterSettings();
   return (settings.workers || []).find((w) => w.name === wanted) || null;
 }
-
 function getWorkerMachineSkills(name) {
   const entry = getWorkerRosterEntry(name);
   return entry && Array.isArray(entry.machines) ? entry.machines : [];
 }
 window.getWorkerMachineSkills = getWorkerMachineSkills;
-
 function getWorkerLoginNumber(name) {
   const entry = getWorkerRosterEntry(name);
   return entry ? String(entry.loginNumber || '') : '';
 }
 window.getWorkerLoginNumber = getWorkerLoginNumber;
-
 function getWorkerNameByLoginNumber(loginNumber) {
   const wanted = normalizeRakWorkerLoginNumber(loginNumber);
   if (!wanted) return '';
@@ -885,13 +825,11 @@ window.RAK_SHIFT_CALENDAR_SETTINGS_KEY = RAK_SHIFT_CALENDAR_SETTINGS_KEY;
 window.RAK_SHIFT_CALENDAR_SETTINGS_CATEGORY = RAK_SHIFT_CALENDAR_SETTINGS_CATEGORY;
 window.RAK_SHIFT_CALENDAR_TEAMS = RAK_SHIFT_CALENDAR_TEAMS;
 window.RAK_SHIFT_CALENDAR_SOURCE_IDS = RAK_SHIFT_CALENDAR_SOURCE_IDS;
-
 function rakShiftCalendarSettingsJson(row) {
   if (row && row.settings_json && typeof row.settings_json === 'object') return row.settings_json;
   try { return row && row.settings_json ? JSON.parse(String(row.settings_json)) : {}; }
   catch (err) { return {}; }
 }
-
 function isRakShiftCalendarSettingsRow(row) {
   const settings = rakShiftCalendarSettingsJson(row);
   return String(row && row.category || '').trim() === RAK_SHIFT_CALENDAR_SETTINGS_CATEGORY
@@ -899,7 +837,6 @@ function isRakShiftCalendarSettingsRow(row) {
     || String(settings && settings.stored_category || '').trim() === RAK_SHIFT_CALENDAR_SETTINGS_CATEGORY
     || String(settings && settings.admin_settings_key || '').trim() === RAK_SHIFT_CALENDAR_SETTINGS_KEY;
 }
-
 function normalizeRakGoogleCalendarUrl(value) {
   const raw = String(value || '').trim();
   if (!raw) return '';
@@ -927,11 +864,9 @@ function normalizeRakGoogleCalendarUrl(value) {
     return '';
   }
 }
-
 function isRakAllowedGoogleCalendarUrl(value) {
   return !!normalizeRakGoogleCalendarUrl(value);
 }
-
 function rakCalendarEmbedUrlForSource(sourceId) {
   const source = String(sourceId || '').trim();
   if (!source) return '';
@@ -939,7 +874,6 @@ function rakCalendarEmbedUrlForSource(sourceId) {
   embed.searchParams.set('src', source);
   return embed.toString();
 }
-
 function rakBuiltinShiftCalendarEntries(team) {
   const safeTeam = RAK_SHIFT_CALENDAR_TEAMS.includes(String(team || '').toUpperCase()) ? String(team).toUpperCase() : 'D';
   const ids = RAK_SHIFT_CALENDAR_SOURCE_IDS[safeTeam] || RAK_SHIFT_CALENDAR_SOURCE_IDS.D;
@@ -948,7 +882,6 @@ function rakBuiltinShiftCalendarEntries(team) {
     { key: 'kalirna-' + safeTeam, label: 'Kalírna ' + safeTeam, url: rakCalendarEmbedUrlForSource(ids.kalirna), managed: true }
   ];
 }
-
 function normalizeRakShiftCalendarEntry(entry, index, team) {
   const safe = entry && typeof entry === 'object' ? entry : {};
   const safeTeam = RAK_SHIFT_CALENDAR_TEAMS.includes(String(team || '').toUpperCase()) ? String(team).toUpperCase() : 'D';
@@ -966,7 +899,6 @@ function normalizeRakShiftCalendarEntry(entry, index, team) {
     managed: safe.managed === true
   };
 }
-
 function normalizeRakShiftCalendarSettings(settings) {
   const raw = settings && typeof settings === 'object' ? settings : {};
   const source = raw.teams && typeof raw.teams === 'object' ? raw.teams : {};
@@ -999,14 +931,12 @@ function normalizeRakShiftCalendarSettings(settings) {
     : 'obrabeni-D';
   return { type: RAK_SHIFT_CALENDAR_SETTINGS_CATEGORY, vacationReportCalendarKey, teams };
 }
-
 function getRakShiftCalendarSettings() {
   const rows = (typeof app !== 'undefined' && app && Array.isArray(app.machineSettingsRows)) ? app.machineSettingsRows : [];
   const row = rows.find(isRakShiftCalendarSettingsRow);
   if (row) return normalizeRakShiftCalendarSettings(rakShiftCalendarSettingsJson(row));
   return normalizeRakShiftCalendarSettings({ teams: {} });
 }
-
 function getRakShiftCalendarsForTeam(team) {
   const wanted = String(team || 'D').trim().toUpperCase();
   const safeTeam = RAK_SHIFT_CALENDAR_TEAMS.includes(wanted) ? wanted : 'D';
@@ -1015,11 +945,9 @@ function getRakShiftCalendarsForTeam(team) {
     ? settings.teams[safeTeam].map((entry) => ({ key: entry.key, label: entry.label, url: entry.url, team: safeTeam }))
     : [];
 }
-
 function getRakAllShiftCalendars() {
   return RAK_SHIFT_CALENDAR_TEAMS.flatMap((team) => getRakShiftCalendarsForTeam(team));
 }
-
 function getRakVacationReportCalendarContext() {
   const settings = getRakShiftCalendarSettings();
   const all = getRakAllShiftCalendars();
@@ -1037,26 +965,22 @@ function getRakVacationReportCalendarContext() {
     calendars: calendar ? [calendar] : []
   };
 }
-
 function getRakDefaultCalendarKey() {
   const info = getRakActiveAccountShiftInfo();
   const preferred = normalizeRakCalendarAssignmentKey(info && info.calendarAssignment || '', info && info.team || 'D');
   const all = getRakAllShiftCalendars();
   return all.some((entry) => entry.key === preferred) ? preferred : 'obrabeni-D';
 }
-
 function normalizeRakCalendarSelectionKeys(keys) {
   const valid = new Set(getRakAllShiftCalendars().map((entry) => entry.key));
   return Array.from(new Set((Array.isArray(keys) ? keys : [])
     .map((value) => String(value || '').trim())
     .filter((key) => valid.has(key)))).slice(0, 8);
 }
-
 function rakCalendarSelectionStorageKeyForAccount(accountId) {
   const id = String(accountId || '').trim() || 'anonymous';
   return RAK_CALENDAR_SELECTION_STORAGE_PREFIX + id;
 }
-
 function rakCalendarSelectionStorageKey() {
   const info = getRakActiveAccountShiftInfo();
   return rakCalendarSelectionStorageKeyForAccount(info && info.accountId);
@@ -1065,12 +989,10 @@ function rakCalendarHiddenStorageKeyForAccount(accountId) {
   const id = String(accountId || '').trim() || 'anonymous';
   return RAK_CALENDAR_HIDDEN_STORAGE_PREFIX + id;
 }
-
 function rakCalendarHiddenStorageKey() {
   const info = getRakActiveAccountShiftInfo();
   return rakCalendarHiddenStorageKeyForAccount(info && info.accountId);
 }
-
 function getRakCalendarHiddenKeys(accountId) {
   let hidden = [];
   try {
@@ -1080,13 +1002,11 @@ function getRakCalendarHiddenKeys(accountId) {
   } catch (err) {}
   return hidden;
 }
-
 function getRakVisibleCalendarKeys(selectedKeys) {
   const selected = normalizeRakCalendarSelectionKeys(Array.isArray(selectedKeys) ? selectedKeys : getRakSelectedCalendarKeys());
   const hidden = new Set(getRakCalendarHiddenKeys());
   return selected.filter((key) => !hidden.has(key));
 }
-
 function applyRakRemoteCalendarHiddenKeys(keys, accountId) {
   if (!Array.isArray(keys)) return false;
   const hidden = normalizeRakCalendarSelectionKeys(keys);
@@ -1110,7 +1030,6 @@ function applyRakRemoteCalendarHiddenKeys(keys, accountId) {
   } catch (err) {}
   return true;
 }
-
 function queueRakAccountCalendarHiddenSync(hidden) {
   const info = getRakActiveAccountShiftInfo();
   const accountId = String(info && info.accountId || '').trim();
@@ -1124,7 +1043,6 @@ function queueRakAccountCalendarHiddenSync(hidden) {
   } catch (err) {}
   return false;
 }
-
 function setRakVisibleCalendarKeys(keys) {
   const selected = getRakSelectedCalendarKeys();
   const selectedSet = new Set(selected);
@@ -1140,7 +1058,6 @@ function setRakVisibleCalendarKeys(keys) {
   const hiddenSet = new Set(nextHidden);
   return { ok: true, visibleKeys: selected.filter((key) => !hiddenSet.has(key)), hiddenKeys: nextHidden };
 }
-
 function getRakSelectedCalendarKeys() {
   let saved = [];
   try {
@@ -1150,7 +1067,6 @@ function getRakSelectedCalendarKeys() {
   const unique = Array.from(new Set(saved));
   return unique.length ? unique : [getRakDefaultCalendarKey()];
 }
-
 function applyRakRemoteCalendarSelection(keys, accountId) {
   const selected = normalizeRakCalendarSelectionKeys(keys);
   if (!selected.length) return false;
@@ -1171,7 +1087,6 @@ function applyRakRemoteCalendarSelection(keys, accountId) {
   try { if (typeof updateDashboard === 'function') updateDashboard(); } catch (err) {}
   return true;
 }
-
 function queueRakAccountCalendarSelectionSync(selected) {
   const info = getRakActiveAccountShiftInfo();
   const accountId = String(info && info.accountId || '').trim();
@@ -1185,7 +1100,6 @@ function queueRakAccountCalendarSelectionSync(selected) {
   } catch (err) {}
   return false;
 }
-
 function setRakSelectedCalendarKeys(keys) {
   const selected = normalizeRakCalendarSelectionKeys(keys);
   if (!selected.length) return { ok: false, reason: 'at-least-one-calendar' };
@@ -1202,7 +1116,6 @@ window.applyRakRemoteCalendarHiddenKeys = applyRakRemoteCalendarHiddenKeys;
 window.getRakCalendarHiddenKeys = getRakCalendarHiddenKeys;
 window.getRakVisibleCalendarKeys = getRakVisibleCalendarKeys;
 window.setRakVisibleCalendarKeys = setRakVisibleCalendarKeys;
-
 function getRakActiveShiftCalendarContext() {
   const info = getRakActiveAccountShiftInfo();
   const team = RAK_SHIFT_CALENDAR_TEAMS.includes(String(info && info.team || '').toUpperCase())
@@ -1219,7 +1132,6 @@ function getRakActiveShiftCalendarContext() {
     calendars
   };
 }
-
 function getRakActiveShiftCalendarDisplayContext() {
   const base = getRakActiveShiftCalendarContext();
   const selectedKeys = getRakSelectedCalendarKeys();
@@ -1227,7 +1139,6 @@ function getRakActiveShiftCalendarDisplayContext() {
   const calendars = getRakAllShiftCalendars().filter((entry) => selected.has(entry.key));
   return Object.assign({}, base, { selectedKeys, calendars });
 }
-
 function buildRakCalendarSelectionSettingsHtml() {
   const selected = new Set(getRakSelectedCalendarKeys());
   const settings = getRakShiftCalendarSettings();
@@ -1250,7 +1161,6 @@ function buildRakCalendarSelectionSettingsHtml() {
     '</details>'
   ].join('');
 }
-
 function bindRakCalendarSelectionSettings(root) {
   const scope = root && root.querySelectorAll ? root : document;
   scope.querySelectorAll('[data-calendar-user-key]').forEach((input) => {
@@ -1281,7 +1191,6 @@ window.getRakActiveShiftCalendarDisplayContext = getRakActiveShiftCalendarDispla
 window.buildRakCalendarSelectionSettingsHtml = buildRakCalendarSelectionSettingsHtml;
 window.bindRakCalendarSelectionSettings = bindRakCalendarSelectionSettings;
 
-
 function makeRakShiftCalendarSettingsRow(settings) {
   const safe = normalizeRakShiftCalendarSettings(settings);
   return {
@@ -1297,14 +1206,12 @@ function makeRakShiftCalendarSettingsRow(settings) {
     settings_json: Object.assign({ machine: 'APP', index: 'shift_calendars' }, safe)
   };
 }
-
 function mergeRakShiftCalendarSettingsRows(settings) {
   const base = (typeof app !== 'undefined' && app && Array.isArray(app.machineSettingsRows)) ? app.machineSettingsRows : [];
   const rows = base.filter((row) => !isRakShiftCalendarSettingsRow(row));
   rows.push(makeRakShiftCalendarSettingsRow(settings));
   return rows;
 }
-
 function buildAdminShiftCalendarRowHtml(team, entry) {
   const safeTeam = RAK_SHIFT_CALENDAR_TEAMS.includes(String(team || '').toUpperCase()) ? String(team).toUpperCase() : 'D';
   const safe = entry && typeof entry === 'object' ? entry : {};
@@ -1321,7 +1228,6 @@ function buildAdminShiftCalendarRowHtml(team, entry) {
     '</div>'
   ].join('');
 }
-
 function buildAdminShiftCalendarsSettingsHtml() {
   const settings = getRakShiftCalendarSettings();
   const allCalendars = RAK_SHIFT_CALENDAR_TEAMS.flatMap((team) => (settings.teams[team] || []).map((entry) => Object.assign({ team }, entry)));
@@ -1346,7 +1252,6 @@ function buildAdminShiftCalendarsSettingsHtml() {
     ].join('');
   }).join('');
 }
-
 function readAdminShiftCalendarsSettingsFromDom() {
   const teams = { A: [], B: [], C: [], D: [] };
   const seen = { A: new Set(), B: new Set(), C: new Set(), D: new Set() };
@@ -1382,7 +1287,6 @@ window.buildAdminShiftCalendarRowHtml = buildAdminShiftCalendarRowHtml;
 window.buildAdminShiftCalendarsSettingsHtml = buildAdminShiftCalendarsSettingsHtml;
 window.readAdminShiftCalendarsSettingsFromDom = readAdminShiftCalendarsSettingsFromDom;
 
-
 function makeRakWorkerRosterSettingsRow(settings) {
   const safe = normalizeRakWorkerRosterSettings(settings);
   return {
@@ -1398,7 +1302,6 @@ function makeRakWorkerRosterSettingsRow(settings) {
     settings_json: Object.assign({ machine: 'APP', index: 'workers' }, safe)
   };
 }
-
 function mergeRakWorkerRosterSettingsRows(settings) {
   const base = Array.isArray(app && app.machineSettingsRows) ? app.machineSettingsRows : [];
   const rows = base.filter((row) => !isRakWorkerRosterSettingsRow(row));
@@ -1406,7 +1309,6 @@ function mergeRakWorkerRosterSettingsRows(settings) {
   return rows;
 }
 window.mergeRakWorkerRosterSettingsRows = mergeRakWorkerRosterSettingsRows;
-
 function adminWorkerRosterStatusItemHtml(label, value, detail, state) {
   const safeState = state || 'ok';
   return [
@@ -1417,7 +1319,6 @@ function adminWorkerRosterStatusItemHtml(label, value, detail, state) {
     '</div>'
   ].join('');
 }
-
 function buildAdminWorkerRosterStatusHtml(workers) {
   const list = Array.isArray(workers) ? workers : [];
   const defaults = Array.from(KNOWN_STAT_NAMES);
@@ -1435,7 +1336,6 @@ function buildAdminWorkerRosterStatusHtml(workers) {
     '</div>'
   ].join('');
 }
-
 function buildAdminApplicationAccountRowHtml(entry) {
   const safe = entry && typeof entry === 'object' ? entry : {};
   const current = normalizeRakCalendarAssignmentKey(safe.calendarAssignment || '', safe.shiftTeam || 'D');
@@ -1450,7 +1350,6 @@ function buildAdminApplicationAccountRowHtml(entry) {
     '</tr>'
   ].join('');
 }
-
 function buildAdminWorkerRosterRowHtml(entry) {
   const safe = entry && typeof entry === 'object' ? entry : {};
   const name = String(safe.name || '');
@@ -1467,7 +1366,6 @@ function buildAdminWorkerRosterRowHtml(entry) {
     '</tr>'
   ].join('');
 }
-
 function buildAdminWorkerRosterSettingsHtml() {
   const settings = getRakWorkerRosterSettings();
   const workers = Array.isArray(settings.workers) ? settings.workers : [];
@@ -1497,7 +1395,6 @@ function buildAdminWorkerRosterSettingsHtml() {
     '<div class="smallText uMt8">Vyplň jméno a poslední 4 číslice osobního čísla. Stejné přihlašovací číslo nemůže být u pracovníka i samostatného účtu.</div>'
   ].join('');
 }
-
 function ensureAdminAppAccountBlankRow(root, preferredRow) {
   const scope = root && root.querySelector ? root : document;
   const tbody = scope.querySelector('.adminAppAccountsTable tbody');
@@ -1514,7 +1411,6 @@ function ensureAdminAppAccountBlankRow(root, preferredRow) {
   }
   return !!keep;
 }
-
 function readAdminWorkerRosterSettingsFromDom() {
   const workers = [];
   const appAccounts = [];
@@ -1549,7 +1445,6 @@ window.getRakWorkerRosterSettings = getRakWorkerRosterSettings;
 window.buildAdminWorkerRosterSettingsHtml = buildAdminWorkerRosterSettingsHtml;
 window.ensureAdminAppAccountBlankRow = ensureAdminAppAccountBlankRow;
 window.readAdminWorkerRosterSettingsFromDom = readAdminWorkerRosterSettingsFromDom;
-
 function getSpecialWorkInfo(now) {
   const customSpecial = typeof getRakSpecialDayInfo === 'function' ? getRakSpecialDayInfo(now) : null;
   if (customSpecial) return customSpecial;
@@ -1585,13 +1480,11 @@ const CZD_PERIODS = DEFAULT_VACATION_COUNTDOWN_PERIODS.map((period) => ({
   start: new Date(String(period.start).replace('T', ' ')),
   end: new Date(String(period.end).replace('T', ' '))
 }));
-
 function parseVacationCountdownSettingsJson(value) {
   if (value && typeof value === 'object') return value;
   if (!value) return {};
   try { return JSON.parse(String(value)); } catch (err) { return {}; }
 }
-
 function parseVacationCountdownDateTime(value) {
   const raw = String(value || '').trim();
   const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{1,2})(?::(\d{2}))?)?$/);
@@ -1606,20 +1499,17 @@ function parseVacationCountdownDateTime(value) {
   if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day || date.getHours() !== hour || date.getMinutes() !== minute) return null;
   return date;
 }
-
 function formatVacationCountdownDateTime(date) {
   const d = date instanceof Date ? date : parseVacationCountdownDateTime(date);
   if (!d || Number.isNaN(d.getTime())) return '';
   return dateKeyISO(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
-
 function getVacationCountdownSettingsRow() {
   const rows = (typeof app !== 'undefined' && app && Array.isArray(app.machineSettingsRows)) ? app.machineSettingsRows : [];
   return rows.find((row) => String(row && row.category || '').trim() === VACATION_COUNTDOWN_SETTINGS_CATEGORY)
     || rows.find((row) => String(row && row.machine_key || '').trim() === VACATION_COUNTDOWN_SETTINGS_MACHINE_KEY)
     || null;
 }
-
 function normalizeVacationCountdownPeriod(item, index) {
   const src = item && typeof item === 'object' ? item : {};
   const fallback = DEFAULT_VACATION_COUNTDOWN_PERIODS[index] || {};
@@ -1641,7 +1531,6 @@ function normalizeVacationCountdownPeriod(item, index) {
     endText: formatVacationCountdownDateTime(end)
   };
 }
-
 function getVacationCountdownSettings() {
   const row = getVacationCountdownSettingsRow();
   const settings = row ? parseVacationCountdownSettingsJson(row.settings_json) : {};
@@ -1658,18 +1547,15 @@ function getVacationCountdownSettings() {
     periods: periods.length ? periods : DEFAULT_VACATION_COUNTDOWN_PERIODS.map(normalizeVacationCountdownPeriod).filter(Boolean)
   };
 }
-
 function getVacationCountdownPeriods() {
   return getVacationCountdownSettings().periods || [];
 }
-
 function getVacationPeriodForDate(now) {
   const date = now instanceof Date ? now : new Date(now || new Date());
   const time = date.getTime();
   if (Number.isNaN(time)) return null;
   return getVacationCountdownPeriods().find((period) => period && period.start && period.end && time >= period.start.getTime() && time < period.end.getTime()) || null;
 }
-
 function getVacationCountdownTargetPeriod(now) {
   const source = now instanceof Date ? new Date(now) : new Date(now || new Date());
   const time = source.getTime();
@@ -1679,29 +1565,24 @@ function getVacationCountdownTargetPeriod(now) {
   if (active) return active;
   return periods.find((period) => period && period.end && period.end.getTime() > time) || null;
 }
-
 function getVacationCountdownAdminSettingsSnapshot() {
   return getVacationCountdownSettings();
 }
-
 function formatVacationCountdownShiftCount(count, team) {
   if (!Number.isFinite(count)) return '';
   const safeCount = Math.max(0, Math.round(count));
   const word = safeCount === 1 ? 'směna' : (safeCount >= 2 && safeCount <= 4 ? 'směny' : 'směn');
   return formatVacationCountdownShiftCountValue(safeCount) + ', ' + formatVacationCountdownShiftTeamLabel(team);
 }
-
 function formatVacationCountdownShiftCountValue(count) {
   if (!Number.isFinite(count)) return '';
   const safeCount = Math.max(0, Math.round(count));
   const word = safeCount === 1 ? 'směna' : (safeCount >= 2 && safeCount <= 4 ? 'směny' : 'směn');
   return String(safeCount) + ' ' + word;
 }
-
 function formatVacationCountdownShiftTeamLabel(team) {
   return 'směna ' + String(team || 'D').trim().toUpperCase();
 }
-
 function getVacationCountdownMonthKey(date) {
   const source = date instanceof Date ? date : new Date(date || new Date());
   if (Number.isNaN(source.getTime())) return '';
@@ -1710,7 +1591,6 @@ function getVacationCountdownMonthKey(date) {
   }
   return String(source.getMonth() + 1) + '/' + String(source.getFullYear()).slice(-2);
 }
-
 function getVacationCountdownMonthKeysInWindow(source, target) {
   const start = source instanceof Date ? new Date(source) : new Date(source || new Date());
   const end = target instanceof Date ? new Date(target) : parseVacationCountdownDateTime(target);
@@ -1724,18 +1604,15 @@ function getVacationCountdownMonthKeysInWindow(source, target) {
   }
   return keys.filter(Boolean);
 }
-
 function getVacationCountdownRotationMonth(monthKey) {
   const months = (typeof app !== 'undefined' && app && app.rotation && app.rotation.months) ? app.rotation.months : {};
   return months ? months[monthKey] || null : null;
 }
-
 function vacationCountdownMonthHasSchedule(monthKey) {
   const month = getVacationCountdownRotationMonth(monthKey);
   if (!month) return false;
   return ['hard', 'soft'].some((section) => Array.isArray(month[section] && month[section].rows) && month[section].rows.length > 0);
 }
-
 function getVacationCountdownRowShiftStart(monthKey, dateText) {
   const parsed = typeof parseDateToken === 'function' ? parseDateToken(String(dateText || '')) : null;
   const monthInfo = typeof parseMonthKey === 'function' ? parseMonthKey(monthKey) : null;
@@ -1757,7 +1634,6 @@ function getVacationCountdownRowShiftStart(monthKey, dateText) {
   }
   return Number.isNaN(start.getTime()) ? null : start;
 }
-
 function isVacationCountdownShiftForTeam(start, team) {
   if (!(start instanceof Date) || Number.isNaN(start.getTime()) || typeof getTeamShiftState !== 'function') return false;
   const targetTeam = String(team || 'D').trim().toUpperCase() || 'D';
@@ -1765,7 +1641,6 @@ function isVacationCountdownShiftForTeam(start, team) {
   const state = getTeamShiftState(probe, targetTeam);
   return !!(state && state.active && state.start instanceof Date && state.start.getTime() === start.getTime());
 }
-
 function getVacationCountdownRotationShiftStartSet(monthKey, team) {
   const month = getVacationCountdownRotationMonth(monthKey);
   const starts = new Set();
@@ -1780,7 +1655,6 @@ function getVacationCountdownRotationShiftStartSet(monthKey, team) {
   });
   return starts;
 }
-
 function countVacationCountdownRotationScheduledShifts(source, target, team) {
   const start = source instanceof Date ? new Date(source) : new Date(source || new Date());
   const end = target instanceof Date ? new Date(target) : parseVacationCountdownDateTime(target);
@@ -1795,7 +1669,6 @@ function countVacationCountdownRotationScheduledShifts(source, target, team) {
   });
   return count;
 }
-
 function getVacationCountdownActiveTeamShiftStart(now, target, team) {
   if (typeof getTeamShiftState !== 'function') return null;
   const source = now instanceof Date ? new Date(now) : new Date(now || new Date());
@@ -1808,7 +1681,6 @@ function getVacationCountdownActiveTeamShiftStart(now, target, team) {
   if (state.end <= source || state.start >= end) return null;
   return state.start;
 }
-
 function getVacationCountdownTeamShiftCount(now, targetStart, team) {
   if (typeof getTeamShiftState !== 'function') return null;
   const source = now instanceof Date ? new Date(now) : new Date(now || new Date());
@@ -1846,7 +1718,6 @@ function getVacationCountdownTeamShiftCount(now, targetStart, team) {
   }
   return activeCount + count + (targetTeam === 'D' ? countVacationCountdownRotationScheduledShifts(source, target, targetTeam) : 0);
 }
-
 function getVacationCountdown(now) {
   const sourceDate = new Date(now || new Date());
   const today = new Date(sourceDate);
@@ -1924,7 +1795,6 @@ const app = {
   rotation: appRotation
 };
 window.app = app;
-
 function escapeHtml(str) {
   return String(str ?? "").replace(/[&<>"']/g, ch => ({
     "&": "&amp;",
@@ -1980,7 +1850,6 @@ const RAK_SECURITY_RENDER_STATS = Object.assign(
   { phase: 'phase-9-security-render-cleanup', phasePercent: 100 }
 );
 window.__rakSecurityRenderStats = RAK_SECURITY_RENDER_STATS;
-
 function escapeDynamicHtml(value, key = '') {
   const statKey = String(key || 'dynamic-html');
   RAK_SECURITY_RENDER_STATS.escapedDynamicHtmlWrites += 1;
@@ -1989,12 +1858,10 @@ function escapeDynamicHtml(value, key = '') {
   return escapeHtml(value);
 }
 window.escapeDynamicHtml = escapeDynamicHtml;
-
 function getSecurityRenderStatus() {
   return Object.assign({}, RAK_SECURITY_RENDER_STATS);
 }
 window.getSecurityRenderStatus = getSecurityRenderStatus;
-
 function recordSafeDomBuild(key = '') {
   const statKey = String(key || 'safe-dom-build').trim();
   RAK_SECURITY_RENDER_STATS.safeDomBuilds = Number(RAK_SECURITY_RENDER_STATS.safeDomBuilds || 0) + 1;
@@ -2004,7 +1871,6 @@ function recordSafeDomBuild(key = '') {
 }
 window.recordSafeDomBuild = recordSafeDomBuild;
 
-
 function appendSafeDomChild(parent, child) {
   if (!parent || child == null || typeof document === 'undefined') return;
   if (child instanceof Node) {
@@ -2013,7 +1879,6 @@ function appendSafeDomChild(parent, child) {
   }
   parent.appendChild(document.createTextNode(String(child)));
 }
-
 function clearElementChildrenSafely(element, key = '') {
   if (!element) return false;
   const statKey = String(key || element.id || element.className || 'safe-dom-clear').trim();
@@ -2037,7 +1902,6 @@ function clearElementChildrenSafely(element, key = '') {
   }
 }
 window.clearElementChildrenSafely = clearElementChildrenSafely;
-
 function replaceElementChildrenSafely(element, children, key = '') {
   if (!element || typeof document === 'undefined') return false;
   const statKey = String(key || element.id || element.className || 'safe-dom-replace').trim();
@@ -2065,7 +1929,6 @@ function replaceElementChildrenSafely(element, children, key = '') {
   }
 }
 window.replaceElementChildrenSafely = replaceElementChildrenSafely;
-
 
 function setElementChildrenIfChanged(element, fingerprint, buildChildren, key = '') {
   if (!element || typeof document === 'undefined') return false;
@@ -2105,7 +1968,6 @@ function setElementChildrenIfChanged(element, fingerprint, buildChildren, key = 
   return true;
 }
 window.setElementChildrenIfChanged = setElementChildrenIfChanged;
-
 function recordDelegatedActionGuard(action, allowed, source = '') {
   const rawAction = String(action || '').trim();
   const statSource = String(source || 'delegated-action').trim();
@@ -2122,7 +1984,6 @@ function recordDelegatedActionGuard(action, allowed, source = '') {
   return true;
 }
 window.recordDelegatedActionGuard = recordDelegatedActionGuard;
-
 function normalizeSafeExternalUrl(rawUrl, key = '') {
   const statKey = String(key || 'external-url').trim();
   RAK_SECURITY_RENDER_STATS.safeExternalUrlChecks += 1;
@@ -2144,7 +2005,6 @@ function normalizeSafeExternalUrl(rawUrl, key = '') {
   }
 }
 window.normalizeSafeExternalUrl = normalizeSafeExternalUrl;
-
 function isRakExternalHostAllowed(hostname, allowedHosts) {
   const host = String(hostname || '').toLowerCase().trim();
   const rules = Array.isArray(allowedHosts) ? allowedHosts : [];
@@ -2156,7 +2016,6 @@ function isRakExternalHostAllowed(hostname, allowedHosts) {
   });
 }
 window.isRakExternalHostAllowed = isRakExternalHostAllowed;
-
 function normalizeAllowedExternalUrl(rawUrl, allowedHosts, key = '') {
   const statKey = String(key || 'allowed-external-url').trim();
   RAK_SECURITY_RENDER_STATS.safeExternalUrlAllowlistChecks = Number(RAK_SECURITY_RENDER_STATS.safeExternalUrlAllowlistChecks || 0) + 1;
@@ -2181,7 +2040,6 @@ function normalizeAllowedExternalUrl(rawUrl, allowedHosts, key = '') {
   }
 }
 window.normalizeAllowedExternalUrl = normalizeAllowedExternalUrl;
-
 function setSafeExternalAnchor(anchor, rawUrl, allowedHosts, key = '') {
   if (!anchor) return false;
   const statKey = String(key || anchor.id || 'safe-external-anchor').trim();
@@ -2216,7 +2074,6 @@ function setSafeExternalAnchor(anchor, rawUrl, allowedHosts, key = '') {
 }
 window.setSafeExternalAnchor = setSafeExternalAnchor;
 
-
 function inspectDynamicHtmlForRenderRisk(html, key = '') {
   const raw = String(html ?? '');
   const statKey = String(key || 'html-render').trim();
@@ -2235,7 +2092,6 @@ function inspectDynamicHtmlForRenderRisk(html, key = '') {
 window.inspectDynamicHtmlForRenderRisk = inspectDynamicHtmlForRenderRisk;
 
 // Budoucí rozšíření: statistiky za rok pro jednotlivá jména/stroje/úklid.
-
 function clone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
@@ -2329,7 +2185,6 @@ const RAK_LOCAL_STORAGE_READ_CACHE_LIMIT = 80;
 const RAK_LOCAL_STORAGE_JSON_CACHE_LIMIT = 48;
 RAK_DATA_OPTIMIZATION_STATS.localCacheMaxSize = RAK_LOCAL_STORAGE_READ_CACHE_LIMIT;
 RAK_DATA_OPTIMIZATION_STATS.localJsonCacheMaxSize = RAK_LOCAL_STORAGE_JSON_CACHE_LIMIT;
-
 function pruneRakLocalMapCache(cache, limit, pruneCounterKey, trimmedCounterKey) {
   if (!cache || typeof cache.size !== 'number' || !Number.isFinite(limit) || limit <= 0) return 0;
   let trimmed = 0;
@@ -2347,7 +2202,6 @@ function pruneRakLocalMapCache(cache, limit, pruneCounterKey, trimmedCounterKey)
   } catch (err) {}
   return trimmed;
 }
-
 function refreshRakLocalMapEntry(cache, key, value) {
   if (!cache || !key) return;
   try {
@@ -2355,7 +2209,6 @@ function refreshRakLocalMapEntry(cache, key, value) {
     cache.set(key, value);
   } catch (err) {}
 }
-
 function updateRakLocalCacheSizes() {
   RAK_DATA_OPTIMIZATION_STATS.localReadCacheSize = RAK_LOCAL_STORAGE_READ_CACHE.size || 0;
   RAK_DATA_OPTIMIZATION_STATS.localJsonCacheSize = RAK_LOCAL_STORAGE_JSON_CACHE.size || 0;
@@ -2373,13 +2226,11 @@ try {
     updateRakLocalCacheSizes();
   });
 } catch (err) {}
-
 function approxStringBytes(value) {
   const text = String(value ?? '');
   try { return new Blob([text]).size; }
   catch (err) { return text.length; }
 }
-
 function getLocalStorageCached(key, fallbackValue = '') {
   const storageKey = String(key || '').trim();
   if (!storageKey) return fallbackValue;
@@ -2405,13 +2256,11 @@ function getLocalStorageCached(key, fallbackValue = '') {
     return fallbackValue;
   }
 }
-
 function cloneCachedJson(value) {
   if (value === null || value === undefined || typeof value !== 'object') return value;
   try { return JSON.parse(JSON.stringify(value)); }
   catch (err) { return Array.isArray(value) ? value.slice() : Object.assign({}, value); }
 }
-
 function parseLocalStorageJsonCached(key, fallbackValue) {
   const storageKey = String(key || '').trim();
   const raw = getLocalStorageCached(storageKey, '');
@@ -2435,7 +2284,6 @@ function parseLocalStorageJsonCached(key, fallbackValue) {
     return cloneCachedJson(fallbackValue);
   }
 }
-
 function setLocalStorageIfChanged(key, value) {
   const storageKey = String(key || '').trim();
   if (!storageKey) return false;
@@ -2468,13 +2316,11 @@ function setLocalStorageIfChanged(key, value) {
     throw err;
   }
 }
-
 function getDataOptimizationStatus() {
   updateRakLocalCacheSizes();
   return Object.assign({}, RAK_DATA_OPTIMIZATION_STATS);
 }
 window.getDataOptimizationStatus = getDataOptimizationStatus;
-
 
 function setElementHtmlIfChanged(element, html, key = '') {
   if (!element) return false;
@@ -2517,7 +2363,6 @@ function setElementHtmlIfChanged(element, html, key = '') {
   }
 }
 window.setElementHtmlIfChanged = setElementHtmlIfChanged;
-
 function setElementTextIfChanged(element, text, key = '') {
   if (!element) return false;
   const nextText = String(text ?? '');
@@ -2547,7 +2392,6 @@ function setElementTextIfChanged(element, text, key = '') {
   }
 }
 window.setElementTextIfChanged = setElementTextIfChanged;
-
 function setElementClassNameIfChanged(element, className, key = '') {
   if (!element) return false;
   const nextClassName = String(className ?? '');
@@ -2571,7 +2415,6 @@ function setElementClassNameIfChanged(element, className, key = '') {
   }
 }
 window.setElementClassNameIfChanged = setElementClassNameIfChanged;
-
 
 function toggleElementClassIfChanged(element, className, force, key = '') {
   if (!element || !className) return false;
@@ -2599,7 +2442,6 @@ function toggleElementClassIfChanged(element, className, force, key = '') {
   }
 }
 window.toggleElementClassIfChanged = toggleElementClassIfChanged;
-
 function setStylePropertyIfChanged(element, propertyName, value, priority = '', key = '') {
   if (!element || !element.style || !propertyName) return false;
   const prop = String(propertyName || '').trim();
@@ -2628,7 +2470,6 @@ function setStylePropertyIfChanged(element, propertyName, value, priority = '', 
   }
 }
 window.setStylePropertyIfChanged = setStylePropertyIfChanged;
-
 function setSelectOptionsIfChanged(selectElement, options, selectedValue = '', key = '') {
   if (!selectElement) return false;
   const normalizedOptions = (Array.isArray(options) ? options : []).map((option) => {
@@ -2698,14 +2539,12 @@ function setSelectOptionsIfChanged(selectElement, options, selectedValue = '', k
   }
 }
 window.setSelectOptionsIfChanged = setSelectOptionsIfChanged;
-
 function normalizeRows(rows) {
   return (Array.isArray(rows) ? rows : []).map(row => ({
     date: String(row && row.date ? row.date : "").trim(),
     cells: (Array.isArray(row && row.cells) ? row.cells : []).map(v => String(v || "").trim())
   }));
 }
-
 function canonicalAbsenceKey(note) {
   const n = normalizeNoteEntry(note);
   const people = (n.people && n.people.length) ? n.people.join(" a ") : (n.person || "");
@@ -2714,7 +2553,6 @@ function canonicalAbsenceKey(note) {
   }
   return ["NOTE", n.date, n.shift, n.text || people || ""].join("|");
 }
-
 function mergeNotes(primaryNotes, fallbackNotes) {
   const out = [];
   const seen = new Set();
@@ -2744,7 +2582,6 @@ function mergeNotes(primaryNotes, fallbackNotes) {
   (Array.isArray(fallbackNotes) ? fallbackNotes : []).forEach(pushNote);
   return out;
 }
-
 function normalizeMonthForImport(monthData, fallbackMonthData) {
   const normalizeSection = (section, fallbackMachines) => {
     const incoming = monthData && monthData[section] ? monthData[section] : null;
@@ -2830,14 +2667,12 @@ function normalizeMonthForImport(monthData, fallbackMonthData) {
   if (importMeta) normalized.importMeta = importMeta;
   return normalized;
 }
-
 function getRotationPressRotationOverride(month, dateBaseKey) {
   const key = String(dateBaseKey || '').trim();
   const map = month && month.pressRotationOverrides && typeof month.pressRotationOverrides === 'object' ? month.pressRotationOverrides : null;
   const value = map && key ? String(map[key] || '').trim().toLowerCase() : '';
   return value === 'split' || value === 'nosplit' ? value : '';
 }
-
 function getRotationDateBaseKeyFromParsed(parsedDate, monthKey) {
   const parsedMonth = typeof parseMonthKey === 'function' ? parseMonthKey(monthKey) : null;
   const day = Number(parsedDate && parsedDate.day);
@@ -2845,7 +2680,6 @@ function getRotationDateBaseKeyFromParsed(parsedDate, monthKey) {
   if (Number.isFinite(day) && Number.isFinite(month)) return String(day) + '.' + String(month) + '.';
   return '';
 }
-
 function rakCreateFutureRotationMonth(year, month) {
 const base = Date.UTC(2026, 3, 27);
 const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
@@ -2885,7 +2719,6 @@ rotation.months[key] = rakCreateFutureRotationMonth(year, month);
 }
 return rotation;
 }
-
 function normalizeRotationData(rotation) {
   const src = clone(initialRotationData);
   const incoming = rotation && rotation.months && typeof rotation.months === "object" ? rotation.months : {};
@@ -2895,11 +2728,9 @@ function normalizeRotationData(rotation) {
   });
   return rakEnsureFutureRotationMonths(src);
 }
-
 function defaultRotation() {
   return normalizeRotationData({ months: {} });
 }
-
 function loadRotationData() {
   try {
     // v.1.5 (809): lokální rozpis už se nezahazuje jen kvůli jiné build značce.
@@ -2913,7 +2744,6 @@ function loadRotationData() {
     return defaultRotation();
   }
 }
-
 function saveRotationData() {
   try {
     let changed = false;
@@ -2959,7 +2789,6 @@ function saveRotationData() {
     }
   } catch (e) {}
 }
-
 function restoreInputs() {
   const setVal = (id, key) => {
     const el = document.getElementById(id);
@@ -3009,7 +2838,6 @@ function restoreInputs() {
   app.soustruhCombo106Counts = Array.isArray(soustruhComboCounts) ? soustruhComboCounts : ["", "", "", ""];
   app.soustruh106Counts = Array.isArray(soustruhCounts) ? soustruhCounts : ["", "", "", ""];
 }
-
 function getShiftEnd(now) {
   const d = new Date(now);
   const day = d.getDay();
@@ -3031,7 +2859,6 @@ function getShiftEnd(now) {
     return e;
   }
 }
-
 function getSoustruhDefaultPlan(now) {
   const d = new Date(now || new Date());
   const day = d.getDay();
@@ -3045,11 +2872,9 @@ function getSoustruhDefaultPlan(now) {
 const SHIFT_CYCLE_START = new Date(2026, 3, 27, 0, 0, 0, 0); // 27.4.2026 = B / 1. týden
 const SHIFT_CYCLE_ORDER = ["B", "D", "A", "C"];
 const SHIFT_PHASE_BY_TEAM = { B: 0, D: 1, A: 2, C: 3 };
-
 function startOfLocalDay(d) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
 }
-
 function startOfWeekMonday(d) {
   const day = d.getDay();
   const diff = (day + 6) % 7; // Monday = 0
@@ -3057,7 +2882,6 @@ function startOfWeekMonday(d) {
   base.setDate(base.getDate() - diff);
   return base;
 }
-
 function formatDuration(ms) {
   const totalMinutes = Math.max(0, Math.floor(ms / 60000));
   const days = Math.floor(totalMinutes / 1440);
@@ -3070,7 +2894,6 @@ function formatDuration(ms) {
   parts.push(minutes + " min");
   return parts.join(" ");
 }
-
 function parseMonthKey(monthKey) {
   const m = /^(\d{1,2})\/(\d{2})$/.exec(String(monthKey || "").trim());
   if (!m) return null;
@@ -3079,7 +2902,6 @@ function parseMonthKey(monthKey) {
     year: 2000 + parseInt(m[2], 10)
   };
 }
-
 function makeSortDateFromMonthKey(monthKey, day, month) {
   const parsed = parseMonthKey(monthKey);
   const year = parsed ? parsed.year : new Date().getFullYear();
@@ -3087,11 +2909,9 @@ function makeSortDateFromMonthKey(monthKey, day, month) {
   const dd = Number.isFinite(day) ? day : 1;
   return new Date(year, mm - 1, dd, 12, 0, 0, 0).toISOString();
 }
-
 function monthKeyFromYearMonth(year, month) {
   return String(month) + "/" + String(year).slice(-2);
 }
-
 function getAvailableYears(rotation) {
   const src = rotation || app.rotation || {};
   const years = new Set();
@@ -3102,7 +2922,6 @@ function getAvailableYears(rotation) {
   if (!years.size) years.add(new Date().getFullYear());
   return [...years].sort((a, b) => a - b);
 }
-
 function getImportYears(rotation) {
   const available = getAvailableYears(rotation);
   const currentYear = new Date().getFullYear();
@@ -3114,13 +2933,11 @@ function getImportYears(rotation) {
   for (let y = start; y <= end; y += 1) years.push(y);
   return years;
 }
-
 function getInitialSelectedYear(rotation) {
   const years = getAvailableYears(rotation);
   const currentYear = new Date().getFullYear();
   return years.includes(currentYear) ? currentYear : years[years.length - 1];
 }
-
 function getMonthsForYear(rotation, year) {
   return Object.keys((rotation || app.rotation || {}).months || {})
     .filter(monthKey => {
@@ -3134,29 +2951,24 @@ function getMonthsForYear(rotation, year) {
       return pa.month - pb.month;
     });
 }
-
 function formatCount(value) {
   const num = Number(value) || 0;
   return Number.isInteger(num) ? String(num) : String(num).replace(".", ",");
 }
-
 function formatDoses(value) {
   const num = Number(value) || 0;
   const rounded = Math.round((num / 32) * 10) / 10;
   return formatCount(rounded);
 }
-
 function createDateFromMonthKey(monthKey, day) {
   const parsed = parseMonthKey(monthKey);
   if (!parsed) return null;
   return new Date(parsed.year, parsed.month - 1, day, 12, 0, 0, 0);
 }
-
 function isSundayForMonthKey(monthKey, day) {
   const d = createDateFromMonthKey(monthKey, day);
   return d ? d.getDay() === 0 : false;
 }
-
 function setSelectedYear(year) {
   const numeric = parseInt(year, 10);
   if (!Number.isFinite(numeric)) return;
@@ -3175,17 +2987,14 @@ function setSelectedYear(year) {
   if (typeof renderRotace === 'function') renderRotace();
   if (app.selectedMonth && typeof renderMonth === 'function') renderMonth(app.selectedMonth);
 }
-
 function setSelectedStatsName(name) {
   app.selectedStatsName = app.selectedStatsName === name ? null : (name || null);
   renderStatsPanel();
 }
-
 function setSelectedStatsMachine(machine) {
   app.selectedStatsMachine = app.selectedStatsMachine === machine ? null : (machine || null);
   renderStatsPanel();
 }
-
 
 function syncYearControls() {
   const monthYearSelect = document.getElementById("monthYearSelect");
