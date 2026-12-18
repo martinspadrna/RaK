@@ -41,3 +41,24 @@ test('calendar and overtime use UTC civil weeks and generator uses chronological
  assert.ok(read('admin-rotation-generator.js').includes('adminRotationMonthSortValue(monthKey) < targetSort'));
  assert.ok(read('brusy.js').includes('makeSortDateFromMonthKey(monthKey, 1)'));
 });
+
+test('2027 has exactly the 13 production-calendar holidays, including 17 November not 17 October',()=>{
+ const info=source.slice(source.indexOf('function getSpecialWorkInfo(now)'),source.indexOf('const DEFAULT_VACATION_COUNTDOWN_PERIODS'));
+ vm.runInContext(source.slice(source.indexOf('function dateKeyMD(date)'),source.indexOf('const SPECIAL_OVERTIME_SUNDAY_NIGHTS_2025'))+'\n'+info,context);
+ const days=[];
+ for(let m=0;m<12;m++)for(let d=1;d<=new Date(2027,m+1,0).getDate();d++){
+  const date=new Date(2027,m,d,12);
+  if(context.getSpecialWorkInfo(date)?.type==='holiday')days.push(context.dateKeyISO(date));
+  const noStart=vm.runInContext('NO_START_HOLIDAYS',context).has((m+1)+'-'+d)||!!context.getMovableHolidayInfo(date);
+  assert.equal(!!context.getSpecialWorkInfo(date),noStart,'calendar/generator parity '+context.dateKeyISO(date));
+ }
+ assert.deepEqual(days,['2027-01-01','2027-03-26','2027-03-29','2027-05-01','2027-05-08','2027-07-05','2027-07-06','2027-09-28','2027-10-28','2027-11-17','2027-12-24','2027-12-25','2027-12-26']);
+});
+test('on an actual D-team workday the 17 October shift remains and 17 November is removed',()=>{
+ // Neither date is a scheduled D shift in 2027; in 2028 both are.
+ const oct=make(2028,10),nov=make(2028,11);
+ assert.ok(oct.hard.rows.some(row=>row.date==='17.10. N'));
+ assert.ok(oct.soft.rows.some(row=>row.date==='17.10. N'));
+ assert.ok(!nov.hard.rows.some(row=>row.date.startsWith('17.11.')));
+ assert.ok(!nov.soft.rows.some(row=>row.date.startsWith('17.11.')));
+});

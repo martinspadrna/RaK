@@ -1,7 +1,7 @@
 // RaK 1.5 – core stav, verze a sdílené helpery aplikace.
 
 const APP_KEY = "rotace_kalkulacky_state_v123";
-const APP_VERSION = "2.0.52";
+const APP_VERSION = "2.0.53";
 window.APP_VERSION = APP_VERSION;
 const ROTATION_BUILD = "2026-06-03-" + APP_VERSION;
 window.ROTATION_BUILD = ROTATION_BUILD;
@@ -12,7 +12,7 @@ const SOFT_MACHINE_HEADERS = ["MSKC01", "MSKC03", "MSKC04", "MFKF06", "MFKF10"];
 const KNOWN_STAT_NAMES = new Set(["Blažek", "Kmínek", "Kříž", "Novotný", "Pech", "Starý", "Střížek", "Synek", "Třasák", "Špadrna"]);
 
 
-const NO_START_HOLIDAYS = new Set(["1-1", "5-1", "5-8", "7-5", "7-6", "9-28", "10-17", "10-28", "12-24", "12-25", "12-26"]);
+const NO_START_HOLIDAYS = new Set(["1-1", "5-1", "5-8", "7-5", "7-6", "9-28", "10-28", "11-17", "12-24", "12-25", "12-26"]);
 function dateKeyMD(date) {
   return (date.getMonth() + 1) + "-" + date.getDate();
 }
@@ -1458,7 +1458,6 @@ function getSpecialWorkInfo(now) {
     "7-5": "Cyril a Metoděj",
     "7-6": "Jan Hus",
     "9-28": "Den české státnosti",
-    "10-17": "Svátek",
     "10-28": "Vznik ČSR",
     "11-17": "Den boje za svobodu a demokracii",
     "12-24": "Štědrý den",
