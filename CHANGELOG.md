@@ -1,3 +1,7 @@
+## RaK 2.0.54 (development)
+
+- Rotace: přehled směny ukazuje také dočasně zapsané pracovníky mimo evidenci, včetně MO a TO; nezahrnuje je do stálé soupisky ani statistik. Přehled již neskrývá další obsazená místa nad deset jmen.
+
 ## RaK 2.0.53 (development)
 
 - Oprava svátků: 17. října je běžný den, 17. listopadu je svátek i při přípravě nových rozpisů. Výrobní kalendář 2027 má přesně 13 svátků.
