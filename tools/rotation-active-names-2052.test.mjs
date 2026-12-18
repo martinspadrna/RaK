@@ -48,7 +48,7 @@ test('next shift shows incoming and outgoing kiln help without inflating the act
   {type:'kalirnaIn',section:'hard',cellIndex:2,date:'7.12. R'}
  ]};
  let html='';
- const ctx=vm.createContext({document:{getElementById:()=>({})},app:{rotation:{months:{'12/26':month}}},buildNameIndex:()=>models,getPragueNow:()=>new Date(2026,11,6,14),getPersonScheduleEntries:n=>models[n],getPersonScheduleEntryEnd:e=>new Date(new Date(e.sortDate).getTime()+18*3600000),parseDateToken:s=>{const m=s.match(/(\d+)\.(\d+)\.\s*(\w+)/);return m?{day:+m[1],month:+m[2],shift:m[3]}:null;},makeSortDateFromMonthKey:(k,d,m)=>new Date(2026,m-1,d,12).toISOString(),escapeHtml:s=>String(s??''),setRotaceHtmlIfChanged:(el,value)=>{html=value;}});
+ const ctx=vm.createContext({document:{getElementById:()=>({})},app:{rotation:{months:{'12/26':month}}},buildRotationOverviewNameIndex:()=>models,getKnownStatNames:()=>new Set(Object.keys(models)),getPragueNow:()=>new Date(2026,11,6,14),getPersonScheduleEntries:n=>models[n],getPersonScheduleEntryEnd:e=>new Date(new Date(e.sortDate).getTime()+18*3600000),parseDateToken:s=>{const m=s.match(/(\d+)\.(\d+)\.\s*(\w+)/);return m?{day:+m[1],month:+m[2],shift:m[3]}:null;},makeSortDateFromMonthKey:(k,d,m)=>new Date(2026,m-1,d,12).toISOString(),escapeHtml:s=>String(s??''),setRotaceHtmlIfChanged:(el,value)=>{html=value;}});
  vm.runInContext(source+'\nrenderUpcomingShiftsPreview();',ctx);
  assert(html.includes('Přítomno 2 z 3 lidí'));
  assert(html.includes('Chybí: C'));
@@ -62,4 +62,58 @@ test('next shift shows incoming and outgoing kiln help without inflating the act
  vm.runInContext('renderUpcomingShiftsPreview()',ctx);
  assert(html.includes('Přítomno 0 z 3 lidí'));
  assert(html.includes('TNKS01 K→'),'incoming-only shift visible');
+});
+
+const overviewRuntime=read('rotation-name-index.js')+'\n'+['getSoftMachineDisplayLabel','getPersonScheduleEntryWindow','getPersonScheduleEntryEnd','getPersonScheduleEntries','setRotaceHtmlIfChanged','renderUpcomingShiftsPreview'].map(n=>extractNamedDeclaration(read('rotace.js'),n)).join('\n');
+
+test('actual overview includes unlisted MO and TO assignments only for the displayed shift',()=>{
+ const roster=new Set(['Stálý','Chybí']);
+ const hard={machines:['TNKS01','TBKR07','TPKW01'],rows:[
+  {date:'6.12. N8',cells:['Stálý',' Výpomoc TO ','—']},
+  {date:'7.12. R',cells:['Stálý','Později','']}
+ ]};
+ const soft={machines:['MSKC01','MSKC03','MSKC04'],rows:[
+  {date:'6.12. N8',cells:['Výpomoc MO','Výpomoc TO','<Host>']},
+  {date:'5.12. R',cells:['Dřívější','','']}
+ ]};
+ const month={hard,soft,notes:[{date:'6.12. N8',person:'Chybí',code:'D',label:'Dovolená'},{date:'6.12. N8',person:'Jen absence',code:'D',label:'Dovolená'}]};
+ const app={rotation:{months:{'12/26':month}}};
+ const view={innerHTML:''};
+ let now=new Date(2026,11,6,14);
+ const ctx=vm.createContext({app,document:{getElementById:()=>view},getActiveWorkerNames:()=>roster,
+  getPragueNow:()=>now,getSpecialWorkInfo:()=>null,normalizeShiftText:s=>String(s).trim(),
+  parseDateToken:s=>{const m=String(s).match(/^(\d+)\.(\d+)\.\s*(.*)$/);return m?{day:+m[1],month:+m[2],shift:m[3]}:null;},
+  makeSortDateFromMonthKey:(k,d,m)=>new Date(2026,m-1,d,12).toISOString(),
+  escapeHtml:s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')});
+ vm.runInContext(overviewRuntime,ctx);
+ vm.runInContext('renderUpcomingShiftsPreview()',ctx);
+ const html=view.innerHTML;
+ assert(html.includes('Přítomno 4 z 5 lidí'));
+ assert(html.includes('Chybí: Chybí'));
+ assert(html.includes('Výpomoc TO')&&html.includes('Výpomoc MO'));
+ assert(html.includes('MSKC01')&&html.includes('MSKC03'),'existing soft priority and one person per shift');
+ assert(html.includes('&lt;Host&gt;')&&!html.includes('<Host>'));
+ for(const name of ['Později','Dřívější','Jen absence','—']) assert(!html.includes(name),name+' must not appear');
+ assert.equal((html.match(/data-rotation-task-person="Výpomoc TO"/g)||[]).length,1);
+ assert.deepEqual(Object.keys(ctx.buildNameIndex(app.rotation)).sort(),['Chybí','Stálý'].sort());
+ assert.equal(ctx.getPersonScheduleEntries('Výpomoc MO').entries.length,0,'personal lists unchanged');
+ assert.equal(roster.size,2);
+ now=new Date(2026,11,7,7);
+ vm.runInContext('renderUpcomingShiftsPreview()',ctx);
+ assert(view.innerHTML.includes('Později'));
+ assert(!view.innerHTML.includes('Výpomoc TO')&&!view.innerHTML.includes('Výpomoc MO'));
+});
+
+test('overview does not silently truncate additional assigned workers beyond ten',()=>{
+ const roster=new Set(['Stálý']);
+ const cells=['Stálý',...Array.from({length:11},(_,i)=>'Host '+(i+1))];
+ const app={rotation:{months:{'12/26':{hard:{machines:cells.map((_,i)=>'M'+i),rows:[{date:'6.12. N8',cells}]}}}}};
+ const view={innerHTML:''};
+ const ctx=vm.createContext({app,document:{getElementById:()=>view},getActiveWorkerNames:()=>roster,
+  getPragueNow:()=>new Date(2026,11,6,14),getSpecialWorkInfo:()=>null,normalizeShiftText:s=>String(s).trim(),
+  parseDateToken:s=>{const m=String(s).match(/^(\d+)\.(\d+)\.\s*(.*)$/);return m?{day:+m[1],month:+m[2],shift:m[3]}:null;},
+  makeSortDateFromMonthKey:(k,d,m)=>new Date(2026,m-1,d,12).toISOString(),escapeHtml:s=>String(s??'')});
+ vm.runInContext(overviewRuntime+'\nrenderUpcomingShiftsPreview()',ctx);
+ assert(view.innerHTML.includes('Přítomno 12 z 12 lidí'));
+ assert.equal((view.innerHTML.match(/data-rotation-task-person=/g)||[]).length,12);
 });

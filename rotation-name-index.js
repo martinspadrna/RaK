@@ -66,6 +66,15 @@
   }
 
   function buildNameIndex(rotation) {
+    return buildRotationNameIndex(rotation, false);
+  }
+
+  // The shift overview includes actual temporary assignments; statistics and personal lists do not.
+  function buildRotationOverviewNameIndex(rotation) {
+    return buildRotationNameIndex(rotation, true);
+  }
+
+  function buildRotationNameIndex(rotation, includeUnlisted) {
     const map = new Map();
     const knownNames = getKnownStatNames();
     knownNames.forEach(name => { if (name) map.set(name, []); });
@@ -79,9 +88,9 @@
           if (!parsed) return;
           (row.cells || []).forEach((cell, idx) => {
             const name = String(cell || '').trim();
-            if (!name || !knownNames.has(name)) return;
-            if (!map.has(name)) map.set(name, []);
             const machine = (sec.machines && sec.machines[idx]) ? sec.machines[idx] : '';
+            if (!name || (!knownNames.has(name) && (!includeUnlisted || !machine || /^[-–—]+$/.test(name)))) return;
+            if (!map.has(name)) map.set(name, []);
             map.get(name).push({
               monthKey,
               section,
@@ -98,7 +107,7 @@
       (Array.isArray(month && month.dayMods) ? month.dayMods : []).forEach(mod => {
         if (!mod || String(mod.type || '').trim() !== 'kalirnaOut') return;
         const name = String(mod.person || '').trim();
-        if (!name || !knownNames.has(name)) return;
+        if (!name || (!includeUnlisted && !knownNames.has(name))) return;
         const parsed = parseRotationDateToken(mod.date);
         if (!parsed) return;
         if (!map.has(name)) map.set(name, []);
@@ -127,7 +136,7 @@
         const shift = normalized.shift || (parsed ? parsed.shift : '');
         normalized.people.forEach(personName => {
           const name = String(personName || '').trim();
-          if (!name || !knownNames.has(name)) return;
+          if (!name || (!includeUnlisted && !knownNames.has(name))) return;
           if (!map.has(name)) map.set(name, []);
           map.get(name).push({
             monthKey,
@@ -143,7 +152,7 @@
       });
     });
 
-    const result = {};
+    const result = includeUnlisted ? Object.create(null) : {};
     [...map.keys()].sort((a, b) => a.localeCompare(b, 'cs')).forEach(name => {
       result[name] = map.get(name).sort((a, b) => a.sortDate.localeCompare(b.sortDate));
     });
@@ -152,4 +161,5 @@
 
   root.getKnownStatNames = getKnownStatNames;
   root.buildNameIndex = buildNameIndex;
+  root.buildRotationOverviewNameIndex = buildRotationOverviewNameIndex;
 })(typeof window !== 'undefined' ? window : globalThis);
