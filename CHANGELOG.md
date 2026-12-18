@@ -1,4 +1,4 @@
-## RaK 2.0.53
+## RaK 2.0.53 (development)
 
 - Oprava svátků: 17. října je běžný den, 17. listopadu je svátek i při přípravě nových rozpisů. Výrobní kalendář 2027 má přesně 13 svátků.
 - Doplněny regresní kontroly kalendáře a směn MO/TO. Nastavení odstávek a prázdné směny 2027 spravovány odděleně v TEST a MAIN.
