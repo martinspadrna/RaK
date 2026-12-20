@@ -1,3 +1,7 @@
+## 20. 12. 2026 – revize P3, TEST 2.0.57
+
+P3: jediným zdrojem indexu rotací je `rotation-name-index.js`. Odebrán duplicitní buildNameIndex a getKnownStatNames z brusy.js, který přepisoval společný index a ztrácel kalirnaOut. Zachován rozdíl osobní/statistický seznam vs přehled s hosty. Fallback staré poznámky bez parse data je první den příslušného měsíce. Nové tři VM testy pořadí modulů, přehledu hostů, výpomoci a absence; 22 navazujících regresí a 9 generator matrix lokálně PASS. Bez změny generátoru, přihlášení či DB. P2 předchozí kandidát 77042d784fd7c446cb3f3f97169a3f6c457b157a. Další P4 report směny, P5 generátor a validace, P6 výkon, P7 restore, P8 fyzická UI, P9 srovnání. Pouze development/TEST, nepřenášet na MAIN bez explicitního potvrzení.
+
 ## 20. 12. 2026 – revize P2, TEST 2.0.56
 
 Vlastník zvolil zachovat běžné přihlášení jen osobním číslem. P1a minimalizuje veřejný seed; P1b (vynucení bezpečné identity pro osobní rozpisy, account RPC a soukromé kalendáře, historie veřejných assetů) zůstává otevřeno, bez nebezpečného přepsání přístupů. P1a testovací generátor používá deterministicky vytvořenou historii, nikoliv skutečné historické rozpisy. Při nevyvážené syntetické historii se ukázala odchylka MO fairness; P5 prověřit, pravidla a limity generátoru v P1/P2 neměněny.

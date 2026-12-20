@@ -52,15 +52,15 @@
   }
 
   function rotationSortDate(monthKey, parsed) {
-    if (typeof makeSortDateFromMonthKey === 'function' && parsed) {
-      try { return makeSortDateFromMonthKey(monthKey, parsed.day, parsed.month); } catch (_) {}
+    if (typeof makeSortDateFromMonthKey === 'function') {
+      try { return parsed ? makeSortDateFromMonthKey(monthKey, parsed.day, parsed.month) : makeSortDateFromMonthKey(monthKey, 1); } catch (_) {}
     }
     const monthMatch = /^(\d{1,2})\/(\d{2})$/.exec(String(monthKey || ''));
-    if (!monthMatch || !parsed) return new Date(2026, 0, 1).toISOString();
+    if (!monthMatch) return new Date(2026, 0, 1).toISOString();
     return new Date(
       2000 + Number(monthMatch[2]),
-      Math.max(0, Number(parsed.month || monthMatch[1]) - 1),
-      Number(parsed.day || 1),
+      Math.max(0, Number(parsed?.month || monthMatch[1]) - 1),
+      Number(parsed?.day || 1),
       0, 0, 0, 0
     ).toISOString();
   }

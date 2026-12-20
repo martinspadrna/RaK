@@ -1,3 +1,8 @@
+## RaK 2.0.57 (development)
+
+- Rotace: odstraněn druhý index jmen z modulu kalkulačky brusů; výpomoc na kalírně zůstává viditelná nezávisle na pořadí načítání. Přehled zachovává dočasná jména; osobní rozpisy respektují aktivní soupisku. Starší absence bez data přiřazena ke svému měsíci.
+- Pouze TEST, bez změny databáze nebo generátoru.
+
 ## RaK 2.0.56 (development)
 
 - Rotace a kalendář: odstávky se vyhodnocují k reálnému začátku směny včetně N8 a nástupu ve 22:00. Ve stejném dni mohou být zobrazeny dvě směny. Automaticky vytvořené měsíce respektují odstávky a přesčasy; uložené či ručně upravené měsíce nejsou přepisovány. Explicitně prázdné nastavení odstávek již neobnovuje výchozí periodu.
