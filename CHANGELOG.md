@@ -1,3 +1,8 @@
+## RaK 2.0.58 (development)
+
+- Report směny: správný tým A–D, datum začátku směny a nedělní R8/N8; sjednocené označení TBKR07 v textu. Před vypršením se rozepsaná data uloží do obnovitelných lokálních kopií konkrétního účtu. Ruční výmaz vyžaduje potvrzení; při chybě zápisu se automaticky nemažou.
+- Pouze TEST, bez změny přihlášení či databáze.
+
 ## RaK 2.0.57 (development)
 
 - Rotace: odstraněn druhý index jmen z modulu kalkulačky brusů; výpomoc na kalírně zůstává viditelná nezávisle na pořadí načítání. Přehled zachovává dočasná jména; osobní rozpisy respektují aktivní soupisku. Starší absence bez data přiřazena ke svému měsíci.

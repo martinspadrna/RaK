@@ -437,6 +437,7 @@
       }))
       .filter((row) => row.machine || row.from || row.to || row.text);
     return {
+      team: /^[ABCD]$/.test(root?.dataset?.reportTeam || '') ? root.dataset.reportTeam : '—',
       date: safeValue(root, '.rakShiftDate'),
       shift: safeValue(root, '.rakShiftShift'),
       sections,
@@ -766,7 +767,7 @@
     ctx.fillText('DIFERENCIÁLY',OUTER,186);
     ctx.fillStyle='#315567';ctx.font='650 37px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
     // RAK_EXTERNAL_SHIFT_TEAMS_17020
-    ctx.fillText(formatDate(model.date) + '  •  Směna ' + (typeof getRakActiveAccountShiftTeam==='function'?getRakActiveAccountShiftTeam():'D') + '  •  ' + shiftLabel(model.shift), OUTER, 218);
+    ctx.fillText(formatDate(model.date) + '  •  Směna ' + (model.team || '—') + '  •  ' + shiftLabel(model.shift), OUTER, 218);
     ctx.fillStyle='rgba(20,119,177,.45)';ctx.fillRect(OUTER,278,CANVAS_WIDTH-OUTER*2,4);
   }
 
@@ -1098,3 +1099,4 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
   else boot();
 })();
+
