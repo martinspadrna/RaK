@@ -12,7 +12,28 @@ function initialMonths(){
  const source=fs.readFileSync(new URL('../data.js',import.meta.url),'utf8');
  const match=source.match(/^const initialRotationData = (\{.*\});$/m);
  assert(match,'initial rotation JSON');
- return JSON.parse(match[1]).months;
+ const months=JSON.parse(match[1]).months;
+ // Generate deterministic synthetic history only in the test. The public seed
+ // deliberately has no personnel assignments / absence notes.
+ const crew=names.filter(name=>skillMap[name].includes('TBK'));
+ const core=names.filter(name=>!skillMap[name].includes('TBK'));
+ let step=0;
+ for(const month of Object.values(months)){
+  assert.equal(month.hard.rows.length,month.soft.rows.length);
+  for(let i=0;i<month.hard.rows.length;i++,step++){
+   const ordered=crew.slice(step%crew.length).concat(crew.slice(0,step%crew.length));
+   // The MO trio also rotates through qualified TO machines: one member
+   // per shift, in blocks of three, never onto the restricted TBK positions.
+   const coreOnHard=core[step%core.length];
+   const coreSlot=[0,2,3][Math.floor(step/core.length)%3];
+   const hard=ordered.slice(0,4);hard.splice(coreSlot,0,coreOnHard);
+   const soft=ordered.slice(4).concat(core.filter(person=>person!==coreOnHard));
+   month.hard.rows[i].cells=hard;
+   month.soft.rows[i].cells=soft;
+  }
+  month.notes=[];
+ }
+ return months;
 }
 
 function rosterRow(){
@@ -325,3 +346,4 @@ test('amending from mid-month freezes history and carries real machine/MO counte
  const errors=clone(f.evaluate("adminRotationValidateMonthRules(generated,'11/26',{source:'generator'}).issues.filter(issue=>issue.severity==='error')"));
  assert.deepEqual(errors,[],JSON.stringify(errors));
 });
+
