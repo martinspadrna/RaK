@@ -1,3 +1,9 @@
+## RaK 2.0.59 (development)
+
+- Generátor: při 6 dostupných pracovnících 4 TO + 2 MO, při 7 nadále 4 TO + 3 MO, TPKW02 chráněně prázdná. Zachován zákaz soustruhu ve vynuceném režimu 2+1; ruční výjimky dosavadním postupem.
+- Nastavený rozdíl 0 se již nezamění za 1, vyrovnání samostatné frézy bere v úvahu pouze kvalifikované pracovníky. Kontrola skutečně vygenerovaného rozpisu po všech výměnách: stejné směny TO/MO, bez duplicitních řádků, správný počet lidí, nedostupnost dle konkrétní směny, chráněná TPKW02; varování s konkrétní sérií brusu.
+- Návrh neukládá rozpis automaticky. Pouze TEST, bez změny přihlášení či databáze.
+
 ## RaK 2.0.58 (development)
 
 - Report směny: správný tým A–D, datum začátku směny a nedělní R8/N8; sjednocené označení TBKR07 v textu. Před vypršením se rozepsaná data uloží do obnovitelných lokálních kopií konkrétního účtu. Ruční výmaz vyžaduje potvrzení; při chybě zápisu se automaticky nemažou.

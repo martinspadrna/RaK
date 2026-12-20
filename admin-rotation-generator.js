@@ -24,6 +24,12 @@ function adminRotationGeneratorBooleanValue(value, fallback) {
  return !!fallback;
 }
 
+// A zero spread is a valid, explicit setting; only missing/invalid values use the default.
+function adminRotationGeneratorSpreadLimit(value) {
+ const number = value == null || String(value).trim() === '' ? NaN : Number(value);
+ return Math.max(0, Math.min(6, Number.isFinite(number) ? number : 1));
+}
+
 function getAdminRotationGeneratorSettings() {
  const rows = Array.isArray(app && app.machineSettingsRows) ? app.machineSettingsRows : [];
  const row = rows.find(adminIsRotationGeneratorSettingsRow);
@@ -154,13 +160,13 @@ function readAdminRotationGeneratorDraftFromDom(root) {
  avoidLatheWhenTwoLathesOneMillEnabled: !!((scope.querySelector ? scope.querySelector('#adminGeneratorAvoidLatheWhenTwoLathesOneMillEnabled') : document.getElementById('adminGeneratorAvoidLatheWhenTwoLathesOneMillEnabled'))?.checked),
  avoidLatheWhenTwoLathesOneMillNames: adminRotationGeneratorRawList(get('adminGeneratorAvoidLatheWhenTwoLathesOneMillNames')),
  soloMillBalanceEnabled: !!((scope.querySelector ? scope.querySelector('#adminGeneratorSoloMillBalanceEnabled') : document.getElementById('adminGeneratorSoloMillBalanceEnabled'))?.checked),
- soloMillMaxSpread: Number(get('adminGeneratorSoloMillMaxSpread') || 1),
+ soloMillMaxSpread: adminRotationGeneratorSpreadLimit(get('adminGeneratorSoloMillMaxSpread')),
  softTotalBalanceEnabled: !!((scope.querySelector ? scope.querySelector('#adminGeneratorSoftTotalBalanceEnabled') : document.getElementById('adminGeneratorSoftTotalBalanceEnabled'))?.checked),
  softTotalBalanceNames: adminRotationGeneratorRawList(get('adminGeneratorSoftTotalBalanceNames')),
- softTotalMaxSpread: Number(get('adminGeneratorSoftTotalMaxSpread') || 1),
+ softTotalMaxSpread: adminRotationGeneratorSpreadLimit(get('adminGeneratorSoftTotalMaxSpread')),
  hardPeopleSoftKindBalanceEnabled: !!((scope.querySelector ? scope.querySelector('#adminGeneratorHardPeopleSoftKindBalanceEnabled') : document.getElementById('adminGeneratorHardPeopleSoftKindBalanceEnabled'))?.checked),
  hardPeopleSoftKindBalanceNames: adminRotationGeneratorRawList(get('adminGeneratorHardPeopleSoftKindBalanceNames')),
- hardPeopleSoftKindMaxSpread: Number(get('adminGeneratorHardPeopleSoftKindMaxSpread') || 1),
+ hardPeopleSoftKindMaxSpread: adminRotationGeneratorSpreadLimit(get('adminGeneratorHardPeopleSoftKindMaxSpread')),
  softKindGlobalBalanceEnabled: !!((scope.querySelector ? scope.querySelector('#adminGeneratorSoftKindGlobalBalanceEnabled') : document.getElementById('adminGeneratorSoftKindGlobalBalanceEnabled'))?.checked),
  softKindMixedMinimumShifts: Number(get('adminGeneratorSoftKindMixedMinimumShifts') || 3),
  softBaseLathe,
@@ -181,13 +187,13 @@ function buildAdminRotationGeneratorStatusHtml(source) {
  const avoidLatheEnabled = adminRotationGeneratorBooleanValue(settings.avoidLatheWhenTwoLathesOneMillEnabled, true);
  const avoidLatheNames = adminRotationGeneratorRawList(settings.avoidLatheWhenTwoLathesOneMillNames);
  const soloMillEnabled = adminRotationGeneratorBooleanValue(settings.soloMillBalanceEnabled, true);
- const soloMillSpread = Math.max(0, Math.min(6, Number(settings.soloMillMaxSpread ?? 1) || 1));
+ const soloMillSpread = adminRotationGeneratorSpreadLimit(settings.soloMillMaxSpread);
  const softTotalEnabled = adminRotationGeneratorBooleanValue(settings.softTotalBalanceEnabled, true);
  const softTotalNames = adminRotationGeneratorRawList(settings.softTotalBalanceNames);
- const softTotalSpread = Math.max(0, Math.min(6, Number(settings.softTotalMaxSpread ?? 1) || 1));
+ const softTotalSpread = adminRotationGeneratorSpreadLimit(settings.softTotalMaxSpread);
  const hardKindEnabled = adminRotationGeneratorBooleanValue(settings.hardPeopleSoftKindBalanceEnabled, true);
  const hardKindNames = adminRotationGeneratorRawList(settings.hardPeopleSoftKindBalanceNames);
- const hardKindSpread = Math.max(0, Math.min(6, Number(settings.hardPeopleSoftKindMaxSpread ?? 1) || 1));
+ const hardKindSpread = adminRotationGeneratorSpreadLimit(settings.hardPeopleSoftKindMaxSpread);
  const softKindGlobalEnabled = adminRotationGeneratorBooleanValue(settings.softKindGlobalBalanceEnabled, true);
  const softKindMixedMin = Math.max(1, Math.min(12, Number(settings.softKindMixedMinimumShifts ?? 3) || 3));
  const softBaseRows = Array.isArray(settings.softBaseRows)
@@ -390,13 +396,13 @@ function readAdminRotationGeneratorSettingsFromDom() {
  avoidLatheWhenTwoLathesOneMillEnabled: !!document.getElementById('adminGeneratorAvoidLatheWhenTwoLathesOneMillEnabled')?.checked,
  avoidLatheWhenTwoLathesOneMillNames: adminRotationSplitGeneratorList(getText('adminGeneratorAvoidLatheWhenTwoLathesOneMillNames')),
  soloMillBalanceEnabled: !!document.getElementById('adminGeneratorSoloMillBalanceEnabled')?.checked,
- soloMillMaxSpread: Number(document.getElementById('adminGeneratorSoloMillMaxSpread')?.value || 1),
+ soloMillMaxSpread: adminRotationGeneratorSpreadLimit(document.getElementById('adminGeneratorSoloMillMaxSpread')?.value),
  softTotalBalanceEnabled: !!document.getElementById('adminGeneratorSoftTotalBalanceEnabled')?.checked,
  softTotalBalanceNames: adminRotationSplitGeneratorList(getText('adminGeneratorSoftTotalBalanceNames')),
- softTotalMaxSpread: Number(document.getElementById('adminGeneratorSoftTotalMaxSpread')?.value || 1),
+ softTotalMaxSpread: adminRotationGeneratorSpreadLimit(document.getElementById('adminGeneratorSoftTotalMaxSpread')?.value),
  hardPeopleSoftKindBalanceEnabled: !!document.getElementById('adminGeneratorHardPeopleSoftKindBalanceEnabled')?.checked,
  hardPeopleSoftKindBalanceNames: adminRotationSplitGeneratorList(getText('adminGeneratorHardPeopleSoftKindBalanceNames')),
- hardPeopleSoftKindMaxSpread: Number(document.getElementById('adminGeneratorHardPeopleSoftKindMaxSpread')?.value || 1),
+ hardPeopleSoftKindMaxSpread: adminRotationGeneratorSpreadLimit(document.getElementById('adminGeneratorHardPeopleSoftKindMaxSpread')?.value),
  softKindGlobalBalanceEnabled: !!document.getElementById('adminGeneratorSoftKindGlobalBalanceEnabled')?.checked,
  softKindMixedMinimumShifts: Number(document.getElementById('adminGeneratorSoftKindMixedMinimumShifts')?.value || 3),
  softBaseLathe
@@ -615,8 +621,7 @@ function adminRotationGeneratorMachineIndex(headers, machineName) {
 }
 
 function adminRotationGeneratorDateNotes(month, dateLabel) {
- const wanted = adminRotationDateBaseKey(dateLabel);
- return (Array.isArray(month && month.notes) ? month.notes : []).filter((note) => adminRotationDateBaseKey(note && note.date) === wanted);
+ return (Array.isArray(month && month.notes) ? month.notes : []).filter((note) => adminRotationShiftEntryMatches(note, dateLabel));
 }
 
 function adminRotationGeneratorIsDayBlocked(notes) {
@@ -838,9 +843,7 @@ function adminRotationGeneratorParseDayMeta(dateLabel, monthKey) {
 function adminRotationGeneratorIsOvertimeSunday(dateLabel, monthKey, month) {
  const meta = adminRotationGeneratorParseDayMeta(dateLabel, monthKey);
  if (!meta.isSunday) return false;
- const baseKey = adminRotationDateBaseKey(dateLabel);
- const noteText = (Array.isArray(month && month.notes) ? month.notes : [])
- .filter((note) => adminRotationDateBaseKey(note && note.date) === baseKey)
+ const noteText = adminRotationGeneratorDateNotes(month, dateLabel)
  .map((note) => [note.person, note.code, note.text].map((part) => String(part || '')).join(' '))
  .join(' ');
  const date = Number.isFinite(meta.day) && Number.isFinite(meta.month) && Number.isFinite(meta.year)
@@ -857,9 +860,7 @@ function adminRotationGeneratorIsMoOnlyOvertimeSunday(dateLabel, monthKey, month
  ? new Date(meta.year, meta.month - 1, meta.day)
  : null;
  if (date && typeof isSpecialOvertimeSundayMoOnly === 'function' && isSpecialOvertimeSundayMoOnly(date)) return true;
- const baseKey = adminRotationDateBaseKey(dateLabel);
- const noteText = (Array.isArray(month && month.notes) ? month.notes : [])
- .filter((note) => adminRotationDateBaseKey(note && note.date) === baseKey)
+ const noteText = adminRotationGeneratorDateNotes(month, dateLabel)
  .map((note) => [note.person, note.code, note.text].map((part) => String(part || '')).join(' '))
  .join(' ');
  return /(?:jen|pouze)\s*MO|měkk(?:é|e)\s*obrábění|mekk(?:e|é)\s*obr/i.test(String(dateLabel || '') + ' ' + noteText);
@@ -1092,9 +1093,9 @@ function adminRotationGeneratorAvoidRepeatedSoloMillCandidates(month, rowIdx, ma
 
 function adminRotationGeneratorThreeAbsences(knownNames, available) {
  // Historicky šlo o 10 lidí a 3 absence. Rozhodující je ale skutečný
- // počet dostupných lidí: i při deaktivovaném pracovníkovi musí 7 lidí
- // zůstat rozdělených 4 TO + 3 MO.
- return Array.isArray(available) && available.length === 7;
+ // počet dostupných lidí: 7 = 4 TO + 3 MO, 6 = 4 TO + 2 MO.
+ // TPKW02 zůstává chráněně prázdná v obou případech.
+ return Array.isArray(available) && (available.length === 6 || available.length === 7);
 }
 function adminRotationGeneratorHardTarget(knownNames, available) {
  return adminRotationGeneratorThreeAbsences(knownNames, available) ? 4 : Math.min(HARD_MACHINE_HEADERS.length, available.length);
@@ -1200,7 +1201,7 @@ function adminRotationGeneratorBuildDay(month, model, counters, rowIdx, dateLabe
  }));
  // Se sedmi dostupnými lidmi musí po osazení TO zbýt někdo schopný
  // samostatné MFKF10, včetně návaznosti na poslední směnu minulého měsíce.
- const soloRelief = available.length === 7 && hardOrdered.length > hardTargetCount
+ const soloRelief = adminRotationGeneratorThreeAbsences(knownNames, available) && hardOrdered.length > hardTargetCount
  ? hardOrdered.filter((name) => adminRotationGeneratorPersonKnowsMachine(name, 'MFKF10')
  && adminRotationGeneratorCanUseSoloMill(month, rowIdx, name, knownNames, monthKey)
  && !adminRotationGeneratorWouldRepeatSoloMill(month, rowIdx, name, knownNames)) : [];
@@ -1226,7 +1227,7 @@ function adminRotationGeneratorBuildDay(month, model, counters, rowIdx, dateLabe
  // 2) Pak přesuň jednoho ze základu Měkoty na tvrdotní stroj v 3denním bloku.
  // Když někdo z nich později chybí, pořadí se smí prohodit, aby se tomu nevyhnul.
  let softCoreBlock = adminRotationGeneratorSoftCoreStateInfo(counters, knownNames);
- // Pokud sedm dostupných lidí neobsazuje TPKW02, trojice na ní nesmí uváznout.
+ // Pokud šest nebo sedm dostupných lidí neobsazuje TPKW02, trojice na ní nesmí uváznout.
  if (!preserveHardActive && adminRotationGeneratorThreeAbsences(knownNames, available)
  && softCoreBlock.machine === 'TPKW02' && softCoreBlock.cycle.length) {
  counters.softCoreMachineCursor = (counters.softCoreMachineCursor + 1) % softCoreBlock.cycle.length;
@@ -1317,7 +1318,7 @@ function adminRotationGeneratorBuildDay(month, model, counters, rowIdx, dateLabe
 
  // 6) Špadrna a Novotný pomáhají vyrovnat Tvrdotu; zbytek dnů jdou hlavně na frézky/Měkotu.
  // Při 4 TO / 3 MO zajisti jedinou frézku dřív než volné soustruhy.
- const fillSoftSlots = available.length === 7
+ const fillSoftSlots = adminRotationGeneratorThreeAbsences(knownNames, available)
  ? softSlots.slice().sort((a, b) => Number(SOFT_MACHINE_HEADERS[b] === 'MFKF10') - Number(SOFT_MACHINE_HEADERS[a] === 'MFKF10'))
  : softSlots;
  fillSoftSlots.forEach((machineIdx) => {
@@ -1769,7 +1770,7 @@ function adminRotationGeneratorFindSoftCoreSequenceIssues(month, monthKey, known
  const cells = Array.isArray(row && row.cells) ? row.cells : [];
  const dateLabel = String(row && row.date || '');
  const availableCount = names.length - adminRotationUnavailableNamesForDate(month, dateLabel, names).size;
- if (availableCount === 7 && cycle[machineCursor] === 'TPKW02') {
+ if ((availableCount === 6 || availableCount === 7) && cycle[machineCursor] === 'TPKW02') {
  machineCursor = (machineCursor + 1) % cycle.length;
  filled = 0;
  assigned = new Set();
@@ -1930,8 +1931,8 @@ function adminRotationGeneratorBalanceSoloMill(month, model, monthKey) {
  const knownNames = model && Array.isArray(model.knownNames) ? model.knownNames : adminGetKnownNames();
  const generatorRules = getAdminRotationGeneratorRules();
  if (generatorRules.soloMillBalanceEnabled === false) return { swaps: 0, counts: Object.create(null), disabled: true };
- const allowedSpread = Math.max(0, Math.min(6, Number(generatorRules.soloMillMaxSpread ?? 1) || 1));
- const workingNames = adminRotationGeneratorCollectWorkingNames(month, knownNames).filter((name) => knownNames.includes(name));
+ const allowedSpread = adminRotationGeneratorSpreadLimit(generatorRules.soloMillMaxSpread);
+ const workingNames = adminRotationGeneratorCollectWorkingNames(month, knownNames).filter((name) => knownNames.includes(name) && adminRotationGeneratorPersonKnowsMachine(name, 'MFKF10'));
  const mfkf06Idx = adminRotationGeneratorMachineIndex(SOFT_MACHINE_HEADERS, 'MFKF06');
  const mfkf10Idx = adminRotationGeneratorMachineIndex(SOFT_MACHINE_HEADERS, 'MFKF10');
  const softRows = Array.isArray(month && month.soft && month.soft.rows) ? month.soft.rows : [];
@@ -2102,7 +2103,7 @@ function adminRotationGeneratorRepairSoloMillSpread17009(month, model, monthKey)
  const knownNames = model && Array.isArray(model.knownNames) ? model.knownNames : adminGetKnownNames();
  const rules = getAdminRotationGeneratorRules();
  if (rules.soloMillBalanceEnabled === false) return { repairs: 0, spread: 0, counts: Object.create(null), disabled: true };
- const allowedSpread = Math.max(0, Math.min(6, Number(rules.soloMillMaxSpread ?? 1) || 1));
+ const allowedSpread = adminRotationGeneratorSpreadLimit(rules.soloMillMaxSpread);
  const workingNames = adminRotationGeneratorCollectWorkingNames(month, knownNames)
  .filter((name) => knownNames.includes(name))
  .filter((name) => adminRotationGeneratorPersonKnowsMachine(name, 'MFKF10'));
@@ -2703,7 +2704,7 @@ function adminRotationGeneratorBalanceSoftKind(month, model) {
  const targetNames = configuredNames.length
  ? configuredNames
  : adminRotationGeneratorRawList(generatorRules.hardPreferred).map((name) => adminRotationCanonicalName(name, knownNames)).filter((name) => name && knownNames.includes(name));
- const allowedSpread = Math.max(0, Math.min(6, Number(generatorRules.hardPeopleSoftKindMaxSpread ?? 1) || 1));
+ const allowedSpread = adminRotationGeneratorSpreadLimit(generatorRules.hardPeopleSoftKindMaxSpread);
  const softRows = Array.isArray(month && month.soft && month.soft.rows) ? month.soft.rows : [];
  const softWorking = new Set();
  softRows.forEach((row) => {
@@ -2816,7 +2817,7 @@ function adminRotationGeneratorBalanceSoftTotals(month, model, monthKey) {
  .filter((name) => !adminRotationGeneratorIsSoftCoreName(name, knownNames));
  const softRows = Array.isArray(month && month.soft && month.soft.rows) ? month.soft.rows : [];
  if (!workingNames.length || !softRows.length) return { swaps: 0, counts: Object.create(null) };
- const allowedSpread = Math.max(0, Math.min(6, Number(generatorRules.softTotalMaxSpread ?? 1) || 1));
+ const allowedSpread = adminRotationGeneratorSpreadLimit(generatorRules.softTotalMaxSpread);
  let counts = adminRotationGeneratorCountSoftTotals(month, workingNames);
  let swaps = 0;
  const maxPasses = softRows.length * 4;
@@ -3383,17 +3384,17 @@ function adminRotationNormalizeGeneratorSettings(settings) {
  ? adminRotationSplitGeneratorList(raw.avoidLatheWhenTwoLathesOneMillNames)
  : Array.from(base.avoidLatheWhenTwoLathesOneMillNames || ['Starý']);
  const soloMillBalanceEnabled = adminRotationGeneratorBooleanValue(raw.soloMillBalanceEnabled, base.soloMillBalanceEnabled !== false);
- const soloMillMaxSpread = Math.max(0, Math.min(6, Number(raw.soloMillMaxSpread ?? base.soloMillMaxSpread ?? 1) || 1));
+ const soloMillMaxSpread = adminRotationGeneratorSpreadLimit(raw.soloMillMaxSpread ?? base.soloMillMaxSpread);
  const softTotalBalanceEnabled = adminRotationGeneratorBooleanValue(raw.softTotalBalanceEnabled, base.softTotalBalanceEnabled !== false);
  const softTotalBalanceNames = adminRotationSplitGeneratorList(raw.softTotalBalanceNames).length
  ? adminRotationSplitGeneratorList(raw.softTotalBalanceNames)
  : Array.from(base.softTotalBalanceNames || ['Blažek', 'Starý', 'Kříž', 'Pech']);
- const softTotalMaxSpread = Math.max(0, Math.min(6, Number(raw.softTotalMaxSpread ?? base.softTotalMaxSpread ?? 1) || 1));
+ const softTotalMaxSpread = adminRotationGeneratorSpreadLimit(raw.softTotalMaxSpread ?? base.softTotalMaxSpread);
  const hardPeopleSoftKindBalanceEnabled = adminRotationGeneratorBooleanValue(raw.hardPeopleSoftKindBalanceEnabled, base.hardPeopleSoftKindBalanceEnabled !== false);
  const hardPeopleSoftKindBalanceNames = adminRotationSplitGeneratorList(raw.hardPeopleSoftKindBalanceNames).length
  ? adminRotationSplitGeneratorList(raw.hardPeopleSoftKindBalanceNames)
  : Array.from(base.hardPeopleSoftKindBalanceNames || base.hardPreferred || []);
- const hardPeopleSoftKindMaxSpread = Math.max(0, Math.min(6, Number(raw.hardPeopleSoftKindMaxSpread ?? base.hardPeopleSoftKindMaxSpread ?? 1) || 1));
+ const hardPeopleSoftKindMaxSpread = adminRotationGeneratorSpreadLimit(raw.hardPeopleSoftKindMaxSpread ?? base.hardPeopleSoftKindMaxSpread);
  const softKindGlobalBalanceEnabled = adminRotationGeneratorBooleanValue(raw.softKindGlobalBalanceEnabled, base.softKindGlobalBalanceEnabled !== false);
  const softKindMixedMinimumShifts = Math.max(1, Math.min(12, Number(raw.softKindMixedMinimumShifts ?? base.softKindMixedMinimumShifts ?? 3) || 3));
  return {
@@ -3441,3 +3442,4 @@ function adminRotationRefreshGeneratorSettingsStatus(root) {
 }
 
 try { if (typeof window.rakMarkModuleReady === 'function') window.rakMarkModuleReady('admin-rotation-generator.js', 'loaded', { source: 'dynamic-loader' }); } catch (err) {}
+

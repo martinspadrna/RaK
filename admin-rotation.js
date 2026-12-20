@@ -665,11 +665,24 @@ function adminRotationDateBaseKey(rawDate) {
  return String(rawDate || '').replace(/\b(?:R8|N8|R|N)\b/gi, '').trim();
 }
 
+// Explicit R/N/R8/N8 entries affect that shift only. A legacy date-only
+// entry remains valid for the whole day (including both shifts).
+function adminRotationShiftCode(value) {
+ const match = String(value || '').trim().toUpperCase().match(/\b(R8|N8|R|N)\b/);
+ return match ? match[1] : '';
+}
+
+function adminRotationShiftEntryMatches(entry, dateLabel) {
+ if (!entry || !adminRotationDateBaseKey(dateLabel) || adminRotationDateBaseKey(entry.date) !== adminRotationDateBaseKey(dateLabel)) return false;
+ const target = adminRotationShiftCode(dateLabel);
+ const source = adminRotationShiftCode(entry.shift) || adminRotationShiftCode(entry.date);
+ return !target || !source || source === target;
+}
+
 function adminRotationNamesForAbsenceDate(notesRows, dateLabel, knownNames) {
- const wanted = adminRotationDateBaseKey(dateLabel);
  const blocked = new Set();
  (Array.isArray(notesRows) ? notesRows : []).forEach((note) => {
-  if (adminRotationDateBaseKey(note && note.date) !== wanted) return;
+  if (!adminRotationShiftEntryMatches(note, dateLabel)) return;
   const people = adminSplitPeopleList(note && note.person ? note.person : '');
   people.forEach((person) => {
    const name = adminRotationCanonicalName(person, knownNames);
@@ -681,10 +694,9 @@ function adminRotationNamesForAbsenceDate(notesRows, dateLabel, knownNames) {
 
 function adminRotationKalirnaOutNamesForDate(month, dateLabel, knownNames) {
  const names = new Set();
- const wanted = adminRotationDateBaseKey(dateLabel);
  (Array.isArray(month && month.dayMods) ? month.dayMods : []).forEach((mod) => {
   if (!mod || String(mod.type || '').trim() !== 'kalirnaOut') return;
-  if (adminRotationDateBaseKey(mod.date) !== wanted) return;
+  if (!adminRotationShiftEntryMatches(mod, dateLabel)) return;
   const name = adminRotationCanonicalName(mod.person, knownNames);
   if (name) names.add(name);
  });
@@ -744,22 +756,45 @@ function buildAdminPressRotationOverridesHtml(month, monthKey, hardRows) {
  ].join('');
 }
 
-// Pro sedm skutečně dostupných lidí je rozdělení 4 TO + 3 MO. Validujeme celý
-// den, ne jen celkový počet: prázdné TPKW02, MSKC01 a MFKF06 jsou záměrné.
+// Při 6/7 lidech má TPKW02 zůstat prázdná; obsazení MO odpovídá počtu zbylých lidí.
 function adminRotationThreeAbsenceStaffingIssues(hardRow, softRow, knownNames, absent) {
- if (!Array.isArray(knownNames) || !absent || knownNames.filter((name) => !absent.has(name)).length !== 7) return [];
+ if (!Array.isArray(knownNames) || !absent) return [];
+ const availableCount = knownNames.filter((name) => !absent.has(name)).length;
+ if (availableCount !== 6 && availableCount !== 7) return [];
  const issues = [];
  const inspect = (headers, row, required) => {
   (Array.isArray(headers) ? headers : []).forEach((machine, idx) => {
    const shouldBeOccupied = required.includes(machine);
    const cell = row && Array.isArray(row.cells) ? row.cells[idx] : '';
    const name = adminRotationCanonicalName(cell, knownNames);
-   const physicallyOccupied = !!(name && !absent.has(name));
+   const physicallyOccupied = !!(name && knownNames.includes(name) && !absent.has(name));
    if (physicallyOccupied !== shouldBeOccupied) issues.push({ machine, shouldBeOccupied });
   });
  };
  inspect(HARD_MACHINE_HEADERS, hardRow, ['TNKS01', 'TBKR07', 'TPKW01', 'TBKR01']);
- inspect(SOFT_MACHINE_HEADERS, softRow, ['MSKC03', 'MSKC04', 'MFKF10']);
+ inspect(SOFT_MACHINE_HEADERS, softRow, availableCount === 7 ? ['MSKC03', 'MSKC04', 'MFKF10'] : ['MSKC03', 'MFKF10']);
+ return issues;
+}
+
+// Do not rely on row index alone when validating a generated timetable.
+function adminRotationGeneratorStructureIssues(month, allowMissingPair = false) {
+ const hard = Array.isArray(month?.hard?.rows) ? month.hard.rows : [];
+ const soft = Array.isArray(month?.soft?.rows) ? month.soft.rows : [];
+ const issues = [];
+ const seen = new Set();
+ const emit = message => issues.push({severity:'error', type:'shift-structure', message, detail:''});
+ if (!hard.length && !soft.length) emit('Rozpis neobsahuje žádné směny.');
+ for (let i=0; i<Math.max(hard.length,soft.length); i++) {
+  const h = adminRotationDateLabel(hard[i]?.date);
+  const s = adminRotationDateLabel(soft[i]?.date);
+  if (!h && !s) { emit('Řádek '+(i+1)+': chybí datum směny.'); continue; }
+  if ((h && s && h !== s) || (!allowMissingPair && (!h || !s))) {
+   emit('Řádek '+(i+1)+': TO a MO nemají stejné datum směny ('+(h||'—')+' / '+(s||'—')+').');
+  }
+  const key=h||s;
+  if (seen.has(key)) emit(key+': duplicitní směna v rozpisu.');
+  seen.add(key);
+ }
  return issues;
 }
 
@@ -768,7 +803,7 @@ function adminRotationThreeAbsenceStaffingIssues(hardRow, softRow, knownNames, a
 function adminRotationValidateMonthRules(month, monthKey, options) {
  const opts = options || {};
  const knownNames = adminGetKnownNames();
- const issues = [];
+ const issues = opts.source === 'generator' ? adminRotationGeneratorStructureIssues(month) : [];
  const hardRows = Array.isArray(month && month.hard && month.hard.rows) ? month.hard.rows : [];
  const softRows = Array.isArray(month && month.soft && month.soft.rows) ? month.soft.rows : [];
  const maxRows = Math.max(hardRows.length, softRows.length);
@@ -778,7 +813,7 @@ function adminRotationValidateMonthRules(month, monthKey, options) {
  const noteNamesForDate = (dateLabel) => {
   const out = [];
   (Array.isArray(month && month.notes) ? month.notes : []).forEach((note) => {
-   if (adminRotationDateBaseKey(note && note.date) !== adminRotationDateBaseKey(dateLabel)) return;
+   if (!adminRotationShiftEntryMatches(note, dateLabel)) return;
    adminSplitPeopleList(note && note.person ? note.person : '').forEach((person) => {
     const canonical = adminRotationCanonicalName(person, knownNames);
     if (canonical) out.push({ raw: person, canonical });
@@ -853,12 +888,22 @@ function adminRotationValidateMonthRules(month, monthKey, options) {
    adminRotationThreeAbsenceStaffingIssues(hardRow, softRow, knownNames, absent).forEach((issue) => {
     addIssue('error', 'three-absence-staffing', String(dateLabel) + ': ' + issue.machine
      + (issue.shouldBeOccupied ? ' musí být obsazená.' : ' musí zůstat neobsazená.'),
-     'Při sedmi dostupných lidech: 4 TO (bez TPKW02), 3 MO (MSKC03, MSKC04, MFKF10).');
+     'Při 6/7 dostupných lidech: 4 TO (bez TPKW02) a 2/3 MO (MSKC03, MFKF10; při 7 lidech také MSKC04).');
    });
+   if (opts.source === 'generator') {
+    const available = knownNames.filter(name => !absent.has(name));
+    const hardCount = Array.isArray(hardRow?.cells) ? hardRow.cells.filter(cell => {const name=adminRotationCanonicalName(cell,knownNames);return knownNames.includes(name)&&!absent.has(name);}).length : 0;
+    const softCount = Array.isArray(softRow?.cells) ? softRow.cells.filter(cell => {const name=adminRotationCanonicalName(cell,knownNames);return knownNames.includes(name)&&!absent.has(name);}).length : 0;
+    const hardTarget = adminRotationGeneratorHardTarget(knownNames, available);
+    const softTarget = Math.min(SOFT_MACHINE_HEADERS.length, Math.max(0,available.length-hardTarget));
+    if (hardCount !== hardTarget || softCount !== softTarget) addIssue('error','staffing-count',String(dateLabel)+': nesprávné fyzické obsazení TO/MO ('+hardCount+'/'+softCount+', očekáváno '+hardTarget+'/'+softTarget+').','');
+   }
    const unused = knownNames.filter((name) => !absent.has(name) && !assigned.has(name));
    if (unused.length) {
     addIssue(opts.source === 'generator' ? 'error' : 'warn', 'available-unused', String(dateLabel) + ': dostupný člověk není v rozpisu: ' + unused.join(', ') + '.', '');
    }
+  } else if (opts.source === 'generator' && assigned.size) {
+   addIssue('error','blocked-shift-assignment',String(dateLabel)+': odstávka nebo svátek má obsazené stroje.','');
   }
  }
 
@@ -969,11 +1014,12 @@ function adminRotationValidateMonthRules(month, monthKey, options) {
 
  const balanceRules = getAdminRotationGeneratorRules();
  const workingNames = adminRotationGeneratorCollectWorkingNames(month, knownNames).filter((name) => knownNames.includes(name));
- if (balanceRules.soloMillBalanceEnabled !== false && workingNames.length > 1) {
-  const soloCounts = adminRotationGeneratorCountSoloMill(month, workingNames);
-  const values = workingNames.map((name) => Number(soloCounts[name] || 0));
+ const soloEligibleNames = workingNames.filter(name => adminRotationGeneratorPersonKnowsMachine(name, 'MFKF10'));
+ if (balanceRules.soloMillBalanceEnabled !== false && soloEligibleNames.length > 1) {
+  const soloCounts = adminRotationGeneratorCountSoloMill(month, soloEligibleNames);
+  const values = soloEligibleNames.map((name) => Number(soloCounts[name] || 0));
   const spread = Math.max(...values) - Math.min(...values);
-  const allowed = Math.max(0, Number(balanceRules.soloMillMaxSpread ?? 1) || 1);
+  const allowed = adminRotationGeneratorSpreadLimit(balanceRules.soloMillMaxSpread);
   if (spread > allowed) addIssue(opts.source === 'generator' ? 'error' : 'warn', 'solo-mill-balance', 'Samostatné frézky nejdou bezpečně dorovnat na výchozí rozdíl ' + String(allowed) + '.', 'Aktuální rozdíl: ' + String(spread) + '.');
  }
 
@@ -985,7 +1031,7 @@ function adminRotationValidateMonthRules(month, monthKey, options) {
    const totals = adminRotationGeneratorCountSoftTotals(month, targetNames);
    const values = targetNames.map((name) => Number(totals[name] || 0));
    const spread = Math.max(...values) - Math.min(...values);
-   const allowed = Math.max(0, Number(balanceRules.softTotalMaxSpread ?? 1) || 1);
+   const allowed = adminRotationGeneratorSpreadLimit(balanceRules.softTotalMaxSpread);
    if (spread > allowed) addIssue('warn', 'soft-total-balance', 'Měkota vybrané skupiny nejde bezpečně dorovnat na výchozí rozdíl ' + String(allowed) + '.', 'Aktuální rozdíl: ' + String(spread) + '.');
   }
  }
@@ -996,7 +1042,7 @@ function adminRotationValidateMonthRules(month, monthKey, options) {
    .filter((name) => name && workingNames.includes(name));
   const targetNames = balanceRules.softKindGlobalBalanceEnabled === false ? configured : workingNames;
   const kindCounts = adminRotationGeneratorCountSoftKinds(month, targetNames);
-  const allowed = Math.max(0, Number(balanceRules.hardPeopleSoftKindMaxSpread ?? 1) || 1);
+  const allowed = adminRotationGeneratorSpreadLimit(balanceRules.hardPeopleSoftKindMaxSpread);
   const minimum = Math.max(1, Number(balanceRules.softKindMixedMinimumShifts ?? 3) || 3);
   targetNames.forEach((name) => {
    const mill = Number(kindCounts[name] && kindCounts[name].mill || 0);
@@ -1036,6 +1082,8 @@ function adminGenerateRotationMonthDraft(monthKey, preparedMonth, options) {
  const model = adminBuildRotationGenerationModel(monthKey);
  if (!model.dayTemplates.length) throw new Error('Nemám z čeho vycházet. Nejdřív musí existovat aspoň jeden vyplněný předchozí rozpis.');
  const month = JSON.parse(JSON.stringify(fallback));
+ const structureIssues = adminRotationGeneratorStructureIssues(month, true);
+ if (structureIssues.length) throw new Error('Návrh má nesouhlasící směny: ' + structureIssues.slice(0,3).map(issue=>issue.message).join(' · '));
  if (Array.isArray(generationOptions.mutableDateLabels)) {
   if (!generationOptions.mutableDateLabels.length) throw new Error('Nejsou vybrané žádné dny k úpravě.');
   adminRotationGeneratorMutableDates.set(month, new Set(generationOptions.mutableDateLabels));
@@ -1142,11 +1190,16 @@ function adminGenerateRotationMonthDraft(monthKey, preparedMonth, options) {
  const finalTpkw02Balance = scopedGeneration ? scopedNoop() : adminRotationGeneratorBalanceTpkw02Final17013(month, model, monthKey);
  const grinderStreakRepair = scopedGeneration ? { swaps: 0, unresolved: [] }
   : adminRotationGeneratorRepairGrinderStreaks(month, model, monthKey);
- const ruleCheck = adminRotationValidateMonthRules(month, monthKey, { source: 'generator' });
- if (grinderStreakRepair.unresolved.length) {
+ const normalized = normalizeMonthForImport(month, fallback);
+ const ruleCheck = adminRotationValidateMonthRules(normalized, monthKey, { source: 'generator' });
+ const finalGrinderStreaks = adminRotationGeneratorGrinderStreaks(normalized, knownNames);
+ if (finalGrinderStreaks.violations.length) {
+  const details = finalGrinderStreaks.violations.slice(0,5).map(issue =>
+   String(normalized.hard.rows[issue.rowIdx]?.date || '')+': '+issue.name+' – '+issue.machine+' ('+issue.count+'×)');
   ruleCheck.issues.push({
    severity: 'warn', type: 'grinder-streak', message:
-    'Na brusu zůstává série 3 a více směn, protože nebyla nalezena kvalifikovaná bezpečná výměna.'
+    'Na brusu zůstává série 3 a více směn, protože nebyla nalezena kvalifikovaná bezpečná výměna.',
+   detail: details.join('; ')
   });
  }
  if (finalTpkw02Balance.spread > 1 && !finalTpkw02Balance.disabled) {
@@ -1171,7 +1224,6 @@ function adminGenerateRotationMonthDraft(monthKey, preparedMonth, options) {
  // Po opravach a prohozech vrat skutecny pocet obsazenych bunek, ne puvodni odhad.
  const finalFilledCells = hardRows.concat(softRows).reduce((count, row) => count +
   (Array.isArray(row && row.cells) ? row.cells : []).filter((name) => adminRotationIsRealName(name, model.knownNames)).length, 0);
- const normalized = normalizeMonthForImport(month, fallback);
  if (generationOptions.persistPending !== false) adminRotationGeneratorSetPendingDraft(monthKey, normalized);
  return {
   normalized,
@@ -1198,7 +1250,7 @@ function adminGenerateRotationMonthDraft(monthKey, preparedMonth, options) {
   finalTpkw02BalanceSwaps: finalTpkw02Balance && Number(finalTpkw02Balance.swaps || 0),
   finalTpkw02MonthlySpread: finalTpkw02Balance && Number(finalTpkw02Balance.spread || 0),
   grinderStreakSwaps: grinderStreakRepair && Number(grinderStreakRepair.swaps || 0),
-  grinderStreakUnresolved: grinderStreakRepair && Array.isArray(grinderStreakRepair.unresolved) ? grinderStreakRepair.unresolved.length : 0,
+  grinderStreakUnresolved: finalGrinderStreaks.violations.length,
   soloMillConsecutiveRepairs: finalSoloMillStreakRepair && Number(finalSoloMillStreakRepair.repairs || 0),
   soloMillConsecutiveUnresolved: finalSoloMillStreakRepair && Array.isArray(finalSoloMillStreakRepair.unresolved) ? finalSoloMillStreakRepair.unresolved.length : 0,
   tpkw02BalanceSwaps: tpkw02Balance && Number(tpkw02Balance.swaps || 0),
@@ -1424,45 +1476,15 @@ function adminRotationCollectMonthAbsencesFromMonth(month, days) {
  const workingDays = Array.isArray(days) ? days.map((date) => String(date || '').trim()).filter(Boolean) : [];
  const result = workingDays.map((date) => ({ date, rows: [] }));
  if (!month || !result.length) return result;
- const exactMap = new Map();
- const baseMap = new Map();
- result.forEach((day, idx) => {
-  const exact = adminRotationDateLabel(day.date);
-  const base = adminRotationDateBaseKey(day.date);
-  if (exact && !exactMap.has(exact)) exactMap.set(exact, idx);
-  if (base) {
-   if (!baseMap.has(base)) baseMap.set(base, []);
-   baseMap.get(base).push(idx);
-  }
- });
  (Array.isArray(month.notes) ? month.notes : []).forEach((note) => {
   const normalized = typeof normalizeNoteEntry === 'function' ? normalizeNoteEntry(note) : null;
   if (!normalized || !normalized.isAbsence) return;
   const person = String(normalized.person || '').trim();
   const code = String(normalized.code || '').trim();
   if (!person && !code) return;
-  const exact = adminRotationDateLabel(normalized.date || '');
-  const base = adminRotationDateBaseKey(normalized.date || '');
-  let idx = exactMap.has(exact) ? exactMap.get(exact) : -1;
-  if ((!Number.isFinite(idx) || idx < 0) && baseMap.has(base)) {
-   const bucket = baseMap.get(base) || [];
-   idx = bucket.length ? bucket[0] : -1;
-   const normalizedShift = typeof normalizeShiftText === 'function'
-    ? normalizeShiftText(String(normalized.shift || '').trim())
-    : String(normalized.shift || '').trim();
-   if (normalizedShift && bucket.length > 1) {
-    const matched = bucket.find((candidateIdx) => {
-     const parsed = typeof parseDateToken === 'function' ? parseDateToken(result[candidateIdx] && result[candidateIdx].date) : null;
-     const candidateShift = parsed && parsed.shift && typeof normalizeShiftText === 'function'
-      ? normalizeShiftText(parsed.shift)
-      : (parsed && parsed.shift ? parsed.shift : '');
-     return String(candidateShift || '').trim() === String(normalizedShift || '').trim();
-    });
-    if (Number.isFinite(matched)) idx = matched;
-   }
-  }
-  if (!Number.isFinite(idx) || idx < 0 || !result[idx]) return;
-  result[idx].rows.push({ person, code });
+  result.forEach(day => {
+   if (adminRotationShiftEntryMatches(normalized, day.date)) day.rows.push({person,code});
+  });
  });
  return result;
 }
@@ -1643,3 +1665,4 @@ try {
 } catch (err) {}
 
 try { if (typeof window.rakMarkModuleReady === 'function') window.rakMarkModuleReady('admin-rotation.js', 'loaded', { source: 'dynamic-loader' }); } catch (err) {}
+
