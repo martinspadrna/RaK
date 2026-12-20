@@ -51,7 +51,8 @@ test('four available MO workers must be exactly 3 lathes plus 1 mill and no bloc
     adminRotationGeneratorHardTarget:()=>5,
     adminRotationGeneratorMachineIndex:(headers,name)=>headers.indexOf(name)
   });
-  vm.runInContext(source,context);
+  const staffing = block(rotation,'adminRotationThreeAbsenceStaffingIssues','adminRotationGeneratorStructureIssues');
+  vm.runInContext(staffing + '\n' + source,context);
   const ok={
     hard:{rows:[{date:'26.9. R',cells:['A','B','C','D','E']}]},
     soft:{rows:[{date:'26.9. R',cells:['F','G','H','', 'I']}]}

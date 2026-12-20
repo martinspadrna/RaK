@@ -14,15 +14,16 @@ test('1.7.118 remains a historical milestone while successors preserve its staff
   assert(read('CHANGELOG.md').includes('## RaK 1.7.118 (development)'));
 });
 
-test('1.7.118 removes the invalid four-absence branch while successors apply its layout at seven available workers',()=>{
+test('1.7.118 successors use actual headcount, with protected TPKW02 for six or seven available workers',()=>{
   const generator=read('admin-rotation-generator.js');
   const rotation=read('admin-rotation.js');
   assert(generator.includes('function adminRotationGeneratorThreeAbsences('));
   assert(generator.includes("adminRotationGeneratorThreeAbsences(knownNames, available) && machineName === 'TPKW02'"));
   assert(!generator.includes('adminRotationGeneratorTpkw02ClosedForStaffing'));
   assert(!generator.includes('missing === 4'));
-  assert(rotation.includes("knownNames.filter((name) => !absent.has(name)).length !== 7"));
-  assert(rotation.includes("inspect(SOFT_MACHINE_HEADERS, softRow, ['MSKC03', 'MSKC04', 'MFKF10']);"));
+  assert(rotation.includes("const availableCount = knownNames.filter((name) => !absent.has(name)).length;"));
+  assert(rotation.includes("availableCount !== 6 && availableCount !== 7"));
+  assert(rotation.includes("inspect(SOFT_MACHINE_HEADERS, softRow, availableCount === 7 ? ['MSKC03', 'MSKC04', 'MFKF10'] : ['MSKC03', 'MFKF10']);"));
   assert(!rotation.includes('absent.size !== 4'));
   assert(!rotation.includes('Při čtyřech absencích'));
 });
