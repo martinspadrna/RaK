@@ -1,3 +1,8 @@
+## RaK 2.0.56 (development)
+
+- Rotace a kalendář: odstávky se vyhodnocují k reálnému začátku směny včetně N8 a nástupu ve 22:00. Ve stejném dni mohou být zobrazeny dvě směny. Automaticky vytvořené měsíce respektují odstávky a přesčasy; uložené či ručně upravené měsíce nejsou přepisovány. Explicitně prázdné nastavení odstávek již neobnovuje výchozí periodu.
+- Pouze TEST, beze změny přihlášení.
+
 ## RaK 2.0.55 (development)
 
 - Zabezpečení (P1, první krok): veřejná výchozí kostra historických směn již neobsahuje jména ani poznámky. Obsazení se nadále načítá z uloženého rozpisu.

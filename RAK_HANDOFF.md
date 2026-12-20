@@ -1,3 +1,9 @@
+## 20. 12. 2026 – revize P2, TEST 2.0.56
+
+Vlastník zvolil zachovat běžné přihlášení jen osobním číslem. P1a minimalizuje veřejný seed; P1b (vynucení bezpečné identity pro osobní rozpisy, account RPC a soukromé kalendáře, historie veřejných assetů) zůstává otevřeno, bez nebezpečného přepsání přístupů. P1a testovací generátor používá deterministicky vytvořenou historii, nikoliv skutečné historické rozpisy. Při nevyvážené syntetické historii se ukázala odchylka MO fairness; P5 prověřit, pravidla a limity generátoru v P1/P2 neměněny.
+
+P2 oprava skutečných časů začátku směn, deduplikace za datum i typ směny, původní celodenní absence aplikována na všechny konkrétní směny, korektní prázdné nastavení odstávek. Nové měsíce respektují stejná pravidla odstávek a nedělního přesčasu i z lokální cache kalendáře před inicializací app. Po načtení nastavení lze obnovit pouze klientem právě vytvořené, nedotčené návrhy; uložené měsíce, ruční změny a otevřený editor zůstávají nedotčeny. Devět cílených VM regresí a starší testy kalendáře/rotací lokálně PASS. Bez DB změn. Další P3 společný index rotací a K→/→K, poté P4 report, P5 generátor, P6 výkon, P7 restore, P8 fyzická UI, P9 finální porovnání. MAIN a produkce zakázány bez nové autorizace.
+
 ## 20. 12. 2026 – revize aplikace, P1a (TEST 2.0.55)
 
 Vlastník schválil postup P1–P9 pouze na development/TEST, bez zásahu do MAIN ani produkční DB. P1a: veřejný `data.js` obsahuje pouze historické datumové/mášinové kostry bez obsazení a poznámek. Zachováno 24 měsíců, 662 řádků a všechny jejich termíny a stroje. Ověřená TEST DB obsahuje 36 měsíců včetně všech 24 historických. Normalizace nadále zachovává explicitní uložené obsazení, poznámky i prázdné řádky; nové VM testy v CI. Bez databázové migrace.
