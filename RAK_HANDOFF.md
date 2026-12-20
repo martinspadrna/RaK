@@ -1,3 +1,9 @@
+## 20. 12. 2026 – revize aplikace, P1a (TEST 2.0.55)
+
+Vlastník schválil postup P1–P9 pouze na development/TEST, bez zásahu do MAIN ani produkční DB. P1a: veřejný `data.js` obsahuje pouze historické datumové/mášinové kostry bez obsazení a poznámek. Zachováno 24 měsíců, 662 řádků a všechny jejich termíny a stroje. Ověřená TEST DB obsahuje 36 měsíců včetně všech 24 historických. Normalizace nadále zachovává explicitní uložené obsazení, poznámky i prázdné řádky; nové VM testy v CI. Bez databázové migrace.
+
+P1b zůstává otevřeno: veřejné čtení rozpisu a aktivních jmen, neověřené account UI RPC a soukromé kalendářové RPC. Běžný účet dnes používá pouze čtyřčíslí osobního čísla bez důvěryhodné autentizace; zpřísnění těchto přístupů musí být koordinované s řešením autentizace, ne pouze frontendová kontrola. Veřejná Git historie, staré deploymenty a další veřejné assety musí být samostatně prověřeny; tento krok je nemaže. Žádné skutečné osobní údaje nepatří do nových testů. Další kroky po úspěšné přesné CI a TEST nasazení: dokončit P1b podle rozhodnutí vlastníka; P2 časová logika, P3 rotace, P4 report, P5 generátor, P6 výkon, P7 restore drill, P8 fyzická UI, P9 finální porovnání.
+
 ## 18. 12. 2026 — TEST 2.0.54: jména mimo pracovníky v přehledu Rotace
 
 Požadavek vlastníka: v přehledu po otevření Rotace zobrazit i jméno dočasně zadané přímo do rozpisu, přestože není v evidenci pracovníků. Samostatný index přehledu zahrnuje skutečné obsazení MO/TO a výjimky kalírny; standardní index, výběr jmen, statistiky, generátor, účty a DB beze změny. Dočasné jméno započítáno pouze při přítomnosti v zobrazované směně, ne do chybějících v jiné směně. Všechny karty bez limitu deseti, bezpečné escapování. 10 cílených VM regresí PASS, včetně hostů, duplicity, jiného data, absence, kalírny a 12 osob. Pouze development/TEST; před případným přesunem na MAIN vyžádat schválení vlastníka a úspěšné přesné CI/ověření nasazení. Fyzická přejímka čeká.

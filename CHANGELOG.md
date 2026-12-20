@@ -1,3 +1,8 @@
+## RaK 2.0.55 (development)
+
+- Zabezpečení (P1, první krok): veřejná výchozí kostra historických směn již neobsahuje jména ani poznámky. Obsazení se nadále načítá z uloženého rozpisu.
+- Bez změn databáze, přihlášení či oprávnění. Pouze TEST.
+
 ## RaK 2.0.54 (development)
 
 - Rotace: přehled směny ukazuje také dočasně zapsané pracovníky mimo evidenci, včetně MO a TO; nezahrnuje je do stálé soupisky ani statistik. Přehled již neskrývá další obsazená místa nad deset jmen.
