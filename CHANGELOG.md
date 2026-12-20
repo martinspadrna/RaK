@@ -1,3 +1,8 @@
+## RaK 2.0.60 (development)
+
+- Rychlost: obnova offline rozpisů a kontrola jejich stavu využívají stejná ověřená čtení bez zbytečného opakování. Zachována kontrola revize, integrity a oprava kopie.
+- Synchronizace: po změně rozpisu už se jednotlivé pohledy nepřekreslují dvakrát. Pouze TEST, bez změny databáze nebo přihlášení.
+
 ## RaK 2.0.59 (development)
 
 - Generátor: při 6 dostupných pracovnících 4 TO + 2 MO, při 7 nadále 4 TO + 3 MO, TPKW02 chráněně prázdná. Zachován zákaz soustruhu ve vynuceném režimu 2+1; ruční výjimky dosavadním postupem.

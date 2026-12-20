@@ -15,10 +15,14 @@ function applyRakRotationState(payload, options) {
   }
 
   if (typeof saveRotationData === 'function') saveRotationData();
+  // renderRotace owns the person, month and statistics subviews already.
+  // Running them separately after a complete render repeated expensive work.
   if (typeof renderRotace === 'function') renderRotace();
-  if (typeof renderStatsPanel === 'function') renderStatsPanel();
-  if (typeof app !== 'undefined' && app.selectedMonth && typeof renderMonth === 'function') renderMonth(app.selectedMonth);
-  if (typeof app !== 'undefined' && app.selectedName && typeof renderPerson === 'function') renderPerson(app.selectedName);
+  else {
+    if (typeof renderStatsPanel === 'function') renderStatsPanel();
+    if (typeof app !== 'undefined' && app.selectedMonth && typeof renderMonth === 'function') renderMonth(app.selectedMonth);
+    if (typeof app !== 'undefined' && app.selectedName && typeof renderPerson === 'function') renderPerson(app.selectedName);
+  }
   if (typeof updateImportBoxVisibility === 'function') updateImportBoxVisibility();
 
   // RAK_17082_ROTATION_UI_REHYDRATE: applying cached/remote Rotation is a state
@@ -348,3 +352,4 @@ window.hydrateRakRotationFromOfflineCache = hydrateRakRotationFromOfflineCache;
 window.syncRotationFromSupabase = syncRotationFromSupabase;
 window.saveRotationToSupabase = saveRotationToSupabase;
 installRakSupabaseSecureWriteGate();
+
