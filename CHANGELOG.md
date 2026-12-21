@@ -1,3 +1,8 @@
+## RaK 2.0.62 (development)
+
+- Čitelnější přihlašovací obrazovka, více místa pro delší stavové hlášky a svislý posun na nízkém displeji. Přihlášení, databáze a práva beze změny.
+- Rozšířená kontrola rozměrů a syntetická UI regrese přihlášení.
+
 ## RaK 2.0.61 (development)
 
 - Úplná záloha: Storage soubory mají bezpečné jedinečné ZIP cesty, mapu původních názvů, kontrolu velikosti a SHA-256. Neúplný export se nezpřístupní jako hotová záloha.
