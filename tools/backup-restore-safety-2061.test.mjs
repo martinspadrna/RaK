@@ -116,3 +116,14 @@ test('empty Storage still writes an explicit empty file index',async()=>{
   assert.deepEqual(JSON.parse(zip.files.get(indexPath)),{format:'rak-storage-file-index-v1',files:[]});
   assert.equal(cli.verify([],JSON.parse(zip.files.get(indexPath)),()=>{throw Error('unexpected read');}).length,0);
 });
+test('clean replay restores recorded HTTP prerequisite only for exact calendar migration',()=>{
+  const {api}=runNamedDeclarations({modules:[{source:drill,names:['assert','CLEAN_RESTORE_GUARDS','CLEAN_RESTORE_VERIFICATIONS','stripKnownMigrationBlock','normalizeMigrationForCleanRestore']}],
+    exports:{normalize:'normalizeMigrationForCleanRestore'}});
+  const version='20260929022427',sql='-- synthetic dependency: extensions.http_response\nSELECT 1;\n';
+  const extensions=[{name:'http',schema:'extensions',version:'1.0'}];
+  assert.equal(api.normalize(version,sql,extensions),'CREATE EXTENSION IF NOT EXISTS http WITH SCHEMA extensions;\n'+sql);
+  assert.equal(api.normalize('20260929022428',sql,extensions),sql);
+  assert.throws(()=>api.normalize(version,sql,[]),/source HTTP extension/);
+  assert.throws(()=>api.normalize(version,sql,[{name:'http',schema:'public'}]),/source HTTP extension/);
+  assert.throws(()=>api.normalize(version,'SELECT 1;',extensions),/prerequisite marker/);
+});

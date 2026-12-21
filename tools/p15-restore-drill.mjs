@@ -41,12 +41,20 @@ function stripKnownMigrationBlock(version,sql,marker,openToken,endToken,label){
   assert(!normalized.includes(marker),label+' normalization was incomplete for '+version);
   return normalized;
 }
-function normalizeMigrationForCleanRestore(version,sql){
+function normalizeMigrationForCleanRestore(version,sql,sourceExtensions){
   let normalized=sql;
   const guardMarker=CLEAN_RESTORE_GUARDS.get(version);
   if(guardMarker) normalized=stripKnownMigrationBlock(version,normalized,guardMarker,'DO $guard$','END $guard$;','live-data presence guard');
   const verifyMarker=CLEAN_RESTORE_VERIFICATIONS.get(version);
   if(verifyMarker) normalized=stripKnownMigrationBlock(version,normalized,verifyMarker,'DO $verify$','END $verify$;','live-data verification block');
+  // The hosted TEST already had pgsql-http enabled outside migration history.
+  // Only restore that recorded prerequisite in the isolated replay, before the
+  // historical calendar RPC references the extension's composite response type.
+  if(version==='20260929022427'){
+    assert(normalized.includes('extensions.http_response'),'calendar HTTP prerequisite marker missing');
+    assert(Array.isArray(sourceExtensions)&&sourceExtensions.some(e=>e?.name==='http'&&e?.schema==='extensions'),'source HTTP extension prerequisite missing');
+    normalized='CREATE EXTENSION IF NOT EXISTS http WITH SCHEMA extensions;\n'+normalized;
+  }
   return normalized;
 }
 // Check both targets before any client is created or SQL is run.
@@ -180,7 +188,7 @@ async function exportSource(){
     const version=String(m?.version||'');const name=String(m?.name||'');const statements=m?.statements;
     assert(/^\d{14}$/.test(version)&&version>last,'migration order is invalid at '+version);
     assert(Array.isArray(statements)&&statements.length>0&&statements.every(x=>typeof x==='string'&&x.trim()),'migration SQL missing for '+version);
-    const migrationSql=normalizeMigrationForCleanRestore(version,statements.join('\n\n')+'\n');
+    const migrationSql=normalizeMigrationForCleanRestore(version,statements.join('\n\n')+'\n',snapshot.schema.extensions);
     fs.writeFileSync(path.join(migDir,version+'_'+safeName(name)+'.sql'),migrationSql,{mode:0o600});
     last=version;
   }
@@ -271,6 +279,8 @@ async function restoreTarget(){
   const sourceMigrations=readJson(path.join(PRIVATE,'migration-index.json'));
   const localMigrations=psqlJson(db,"select coalesce(jsonb_agg(jsonb_build_object('version',version,'name',name) order by version),'[]'::jsonb) from supabase_migrations.schema_migrations")||[];
   assert(rowKey(sourceMigrations)===rowKey(localMigrations),'migration order/history mismatch');
+  const httpExtension=psql(db,"select count(*) from pg_extension e join pg_namespace n on n.oid=e.extnamespace where e.extname='http' and n.nspname='extensions'").trim();
+  assert(httpExtension==='1','calendar HTTP extension schema mismatch');
 
   const expectedRls=(Array.isArray(snapshot.schema?.tables)?snapshot.schema.tables:[]).filter(t=>t&&['public','private'].includes(t.schema)).map(t=>({schema:String(t.schema),name:String(t.name),rls:Boolean(t.rls_enabled),force_rls:Boolean(t.rls_forced)})).sort((a,b)=>(a.schema+'.'+a.name).localeCompare(b.schema+'.'+b.name));
   const actualRls=psqlJson(db,"select coalesce(jsonb_agg(jsonb_build_object('schema',x.schema,'name',x.name,'rls',x.rls,'force_rls',x.force_rls) order by x.schema,x.name),'[]'::jsonb) from (select n.nspname schema,c.relname name,c.relrowsecurity rls,c.relforcerowsecurity force_rls from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('public','private') and c.relkind='r') x")||[];
@@ -312,7 +322,7 @@ async function restoreTarget(){
   const canaryActual=Buffer.from(await canaryData.arrayBuffer());
   assert(crypto.createHash('sha256').update(canaryActual).digest('hex')===String(canary.sha256),'Storage canary SHA-256 mismatch');
 
-  const proof={format:'rak-p15-restore-proof-v1',source:'TEST Supabase via GitHub OIDC',target:'ephemeral local Supabase on GitHub-hosted runner',production_touched:false,local_target_guard_verified:true,cost_model:'public-repo standard GitHub runner + local Supabase Docker',tables:{count:publicTables.length,all_counts_match:true,all_hashes_match:true,admin_devices_intentionally_reset:true},auth:{sanitized_users:users.length,sanitized_identities:identities.length,recreated_users:idMap.size,identity_providers_verified:true,credentials_restored:false,replacement_credentials_verified:true,roles_verified:[...new Set(roleProof)].sort()},storage:{source_bucket_count:Number(canary.source_bucket_count||0),source_object_count:Number(canary.source_object_count||0),restored_bucket_count:buckets.length,restored_object_count:objects.length,bytes_verified:true,file_index_verified:true,synthetic_canary:true,synthetic_canary_hash_verified:true},schema:{migration_count:sourceMigrations.length,migration_order_match:true,rls_table_flags_match:true,rls_policy_count_match:true,clean_replay_normalizations:['20260918200612:legacy-rotation-data-presence-guard','20260918203159:legacy-admin-change-log-data-presence-guard','20260918214441:worker-roster-data-presence-guard','20260918220817:employee-payload-data-presence-guard','20260919054241:recursive-identity-data-presence-guard','20260919054241:admin-login-live-profile-verification']},private_data:{rotation_import_metadata_match:true,other_private_runtime_state_intentionally_reset:true},result:'PASS'};
+  const proof={format:'rak-p15-restore-proof-v1',source:'TEST Supabase via GitHub OIDC',target:'ephemeral local Supabase on GitHub-hosted runner',production_touched:false,local_target_guard_verified:true,cost_model:'public-repo standard GitHub runner + local Supabase Docker',tables:{count:publicTables.length,all_counts_match:true,all_hashes_match:true,admin_devices_intentionally_reset:true},auth:{sanitized_users:users.length,sanitized_identities:identities.length,recreated_users:idMap.size,identity_providers_verified:true,credentials_restored:false,replacement_credentials_verified:true,roles_verified:[...new Set(roleProof)].sort()},storage:{source_bucket_count:Number(canary.source_bucket_count||0),source_object_count:Number(canary.source_object_count||0),restored_bucket_count:buckets.length,restored_object_count:objects.length,bytes_verified:true,file_index_verified:true,synthetic_canary:true,synthetic_canary_hash_verified:true},schema:{migration_count:sourceMigrations.length,migration_order_match:true,rls_table_flags_match:true,rls_policy_count_match:true,http_extension_schema_verified:true,clean_replay_normalizations:['20260918200612:legacy-rotation-data-presence-guard','20260918203159:legacy-admin-change-log-data-presence-guard','20260918214441:worker-roster-data-presence-guard','20260918220817:employee-payload-data-presence-guard','20260919054241:recursive-identity-data-presence-guard','20260919054241:admin-login-live-profile-verification','20260929022427:source-http-extension-prerequisite']},private_data:{rotation_import_metadata_match:true,other_private_runtime_state_intentionally_reset:true},result:'PASS'};
   writeJson(EVIDENCE_PATH,proof);
   console.log('[P1.5] RESTORE_DRILL_PASS tables='+publicTables.length+' auth_users='+users.length+' storage_source_objects='+Number(canary.source_object_count||0)+' storage_canary=1 migrations='+sourceMigrations.length+' rls_policies='+expectedPolicies);
 }

@@ -559,8 +559,10 @@ jobs:
           retention-days: 90
 
   release-preview:
-    needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/development' && needs.verify.result == 'success'
+    # A requested restore drill is a release gate as well as an independent proof.
+    # Ordinary pushes still deploy after verify when the optional drill is skipped.
+    needs: [verify, p15_restore_drill]
+    if: ${{ always() && !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/development' && needs.verify.result == 'success' && (needs.p15_restore_drill.result == 'success' || (!contains(github.event.head_commit.message, '[p15-drill]') && needs.p15_restore_drill.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -809,3 +811,4 @@ jobs:
             (cd .rak-p15-private && npx --yes supabase@2.117.0 stop --no-backup >/dev/null 2>&1 || true)
             rm -rf .rak-p15-private
           fi
+
