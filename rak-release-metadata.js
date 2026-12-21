@@ -1,11 +1,11 @@
 (function installRakReleaseMetadata(root) {
   const metadata = Object.freeze({
-    displayVersion: '2.0.60',
-    visibleTestVersion: '2.0.60',
-    technicalVersion: '2.0.60',
-    moduleCacheVersion: '2.0.60',
-    cacheVersion: 'v2.0.60',
-    buildId: 'v2.0.60-release1'
+    displayVersion: '2.0.61',
+    visibleTestVersion: '2.0.61',
+    technicalVersion: '2.0.61',
+    moduleCacheVersion: '2.0.61',
+    cacheVersion: 'v2.0.61',
+    buildId: 'v2.0.61-release1'
   });
   if (root) root.RAK_RELEASE_METADATA = metadata;
   if (typeof module !== 'undefined' && module.exports) module.exports = metadata;

@@ -49,7 +49,64 @@ function normalizeMigrationForCleanRestore(version,sql){
   if(verifyMarker) normalized=stripKnownMigrationBlock(version,normalized,verifyMarker,'DO $verify$','END $verify$;','live-data verification block');
   return normalized;
 }
-function safeStoragePath(v){const parts=String(v||'').split('/');assert(parts.length&&parts.every(p=>p&&p!=='.'&&p!=='..'),'invalid storage path');return parts;}
+// Check both targets before any client is created or SQL is run.
+function assertLocalRestoreTarget(api,db){
+  let a,d;
+  try{a=new URL(api);d=new URL(db);}catch{assert(false,'restore target URL is invalid');}
+  const loopback=new Set(['127.0.0.1','localhost','[::1]']);
+  assert(a.protocol==='http:'&&loopback.has(a.hostname)&&a.port==='54321'&&a.pathname==='/'&&!a.username&&!a.password&&!a.search&&!a.hash,'restore API must be fresh local Supabase on port 54321');
+  assert(['postgres:','postgresql:'].includes(d.protocol)&&loopback.has(d.hostname)&&d.port==='54322'&&d.pathname==='/postgres'&&d.username==='postgres'&&!d.search&&!d.hash,'restore database must be fresh local PostgreSQL on port 54322');
+}
+function assertRestoreRunner(env){
+  assert(env.GITHUB_ACTIONS==='true'&&env.GITHUB_REPOSITORY==='martinspadrna/RaK'&&env.GITHUB_REF==='refs/heads/development','restore is restricted to the isolated development CI runner');
+}
+function assertSourceInventory(snapshot){
+  const data=snapshot?.data;const schema=snapshot?.schema;
+  assert(snapshot?.format==='rak-complete-backup-v1'&&data&&schema,'invalid backup snapshot');
+  assert(Array.isArray(schema.tables)&&Array.isArray(schema.policies),'schema inventory missing');
+  const publicNames=schema.tables.filter(t=>t?.schema==='public').map(t=>t.name);
+  assert(publicNames.length>0&&publicNames.includes('rak_admin_secrets')&&new Set(publicNames).size===publicNames.length,'invalid public schema inventory');
+  const expected=publicNames.filter(t=>t!=='rak_admin_secrets').sort();
+  const actual=Object.keys(data.public||{}).sort();
+  assert(JSON.stringify(expected)===JSON.stringify(actual)&&actual.includes('rotation_state')&&actual.every(t=>/^[a-z_][a-z0-9_]*$/i.test(t)&&Array.isArray(data.public[t])&&data.public[t].every(r=>r&&typeof r==='object'&&!Array.isArray(r))),'incomplete public data inventory');
+  assert(Array.isArray(data.private?.rak_rotation_import_metadata_v1)&&Array.isArray(data.auth?.users_sanitized)&&Array.isArray(data.auth?.identities_sanitized),'private/import/auth data missing');
+  assert(Array.isArray(data.storage?.buckets)&&Array.isArray(data.storage?.objects),'Storage inventory missing');
+  const buckets=new Set();
+  for(const b of data.storage.buckets){assert(typeof b?.id==='string'&&b.id&&!buckets.has(b.id),'invalid Storage bucket');buckets.add(b.id);}
+  assert(data.storage.objects.every(o=>buckets.has(o?.bucket_id)),'Storage object references missing bucket');
+  buildStorageObjectPlan(data.storage.objects);
+}
+function storageArchivePath(index){return 'supabase/storage-files/'+String(index+1).padStart(8,'0')+'.bin';}
+function buildStorageObjectPlan(objects){
+  const seen=new Set();
+  return objects.map((object,index)=>{
+    const bucket=object?.bucket_id;const name=object?.name;
+    assert(typeof bucket==='string'&&bucket&&!bucket.includes('/')&&bucket!=='.'&&bucket!=='..'&&typeof name==='string'&&name.split('/').every(part=>part&&part!=='.'&&part!=='..'),'invalid Storage path');
+    const identity=JSON.stringify([bucket,name]);assert(!seen.has(identity),'duplicate Storage object');seen.add(identity);
+    return {bucket_id:bucket,name,path:storageArchivePath(index),expectedSize:object.metadata?.size};
+  });
+}
+function storageFileRecord(item,bytes){
+  assert(item.expectedSize==null||(Number.isSafeInteger(Number(item.expectedSize))&&Number(item.expectedSize)===bytes.length),'Storage byte length differs from metadata');
+  return {bucket_id:item.bucket_id,name:item.name,path:item.path,bytes:bytes.length,sha256:crypto.createHash('sha256').update(bytes).digest('hex')};
+}
+function writeStorageFile(item,bytes){
+  const record=storageFileRecord(item,bytes);
+  const file=path.join(PRIVATE,item.path);
+  fs.mkdirSync(path.dirname(file),{recursive:true,mode:0o700});fs.writeFileSync(file,bytes,{mode:0o600});
+  return record;
+}
+function verifyStorageFileIndex(objects,index,readBytes){
+  const plan=buildStorageObjectPlan(objects);
+  assert(index?.format==='rak-storage-file-index-v1'&&Array.isArray(index.files)&&index.files.length===plan.length,'incomplete Storage file index');
+  for(let i=0;i<plan.length;i++){
+    const item=plan[i];const r=index.files[i];
+    assert(r?.bucket_id===item.bucket_id&&r?.name===item.name&&r?.path===item.path,'Storage file index mapping mismatch');
+    const actual=storageFileRecord(item,readBytes(item.path));
+    assert(actual.bytes===r.bytes&&actual.sha256===r.sha256,'Storage file index checksum mismatch');
+  }
+  return plan;
+}
 function writeJson(file,value){fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(value,null,2)+'\n',{mode:0o600});}
 function readJson(file){return JSON.parse(fs.readFileSync(file,'utf8'));}
 function parseEnv(file){const out={};for(const line of fs.readFileSync(file,'utf8').split(/\r?\n/)){const m=line.match(/^([A-Z0-9_]+)=(.*)$/);if(!m)continue;let v=m[2].trim();if((v.startsWith('"')&&v.endsWith('"'))||(v.startsWith("'")&&v.endsWith("'")))v=v.slice(1,-1);out[m[1]]=v;}return out;}
@@ -59,7 +116,15 @@ function digestRows(rows){return crypto.createHash('sha256').update(JSON.stringi
 function remapValue(v,map){if(typeof v==='string'&&map.has(v))return map.get(v);if(Array.isArray(v))return v.map(x=>remapValue(x,map));if(v&&typeof v==='object'){const o={};for(const [k,x] of Object.entries(v))o[k]=remapValue(x,map);return o;}return v;}
 function sqlLit(v){return "'"+String(v).replaceAll("'","''")+"'";}
 function qident(v){return '"'+String(v).replaceAll('"','""')+'"';}
-function psql(dbUrl,sql){return execFileSync('psql',[dbUrl,'-X','-v','ON_ERROR_STOP=1','-q','-t','-A','-f','-'],{input:sql,encoding:'utf8',maxBuffer:128*1024*1024});}
+function psql(dbUrl,sql){
+  try{return execFileSync('psql',[dbUrl,'-X','-v','ON_ERROR_STOP=1','-q','-t','-A','-f','-'],{input:sql,encoding:'utf8',stdio:['pipe','pipe','pipe'],maxBuffer:128*1024*1024});}
+  catch(error){
+    // PostgreSQL diagnostics may contain row values or credentials. Never write
+    // its command line, SQL, stderr, or raw exception to public CI logs.
+    const status=Number.isInteger(error?.status)?String(error.status):'unknown';
+    throw new Error('[P1.5 restore drill] local SQL operation failed (exit '+status+'); sensitive details suppressed');
+  }
+}
 function psqlJson(dbUrl,sql){const s=psql(dbUrl,sql).trim();return s?JSON.parse(s):null;}
 
 async function oidcToken(){
@@ -103,6 +168,7 @@ async function exportSource(){
   }
   const md=manifest.data&&typeof manifest.data==='object'?manifest.data:{};
   const snapshot={format:'rak-complete-backup-v1',generated_at:manifest.generated_at,database:manifest.database,data:{public:pub,private:md.private,auth:md.auth,storage:md.storage,redacted:md.redacted},schema:manifest.schema,sensitive_exclusions:manifest.sensitive_exclusions};
+  assertSourceInventory(snapshot);
   writeJson(SNAPSHOT_PATH,snapshot);
 
   const migrations=await bridgeJson(token,'migrations');
@@ -123,21 +189,17 @@ async function exportSource(){
   const storage=snapshot.data?.storage||{};
   const sourceBuckets=Array.isArray(storage.buckets)?storage.buckets:[];
   const sourceObjects=Array.isArray(storage.objects)?storage.objects:[];
-  for(const obj of sourceObjects){
-    const bucket=String(obj?.bucket_id||'');const name=String(obj?.name||'');
-    assert(bucket&&name,'Storage metadata misses bucket/name');
-    const bytes=await bridgeBytes(token,bucket,name);
-    const file=path.join(PRIVATE,'storage-files',...safeStoragePath(bucket),...safeStoragePath(name));
-    fs.mkdirSync(path.dirname(file),{recursive:true,mode:0o700});fs.writeFileSync(file,bytes,{mode:0o600});
-  }
-
   assert(!sourceBuckets.some(b=>String(b?.id||b?.name||'')===STORAGE_CANARY_BUCKET),'TEST Storage unexpectedly uses reserved P1.5 canary bucket');
   const canaryBytes=Buffer.from(STORAGE_CANARY_TEXT,'utf8');
-  const canaryFile=path.join(PRIVATE,'storage-files',...safeStoragePath(STORAGE_CANARY_BUCKET),...safeStoragePath(STORAGE_CANARY_NAME));
-  fs.mkdirSync(path.dirname(canaryFile),{recursive:true,mode:0o700});fs.writeFileSync(canaryFile,canaryBytes,{mode:0o600});
   storage.buckets=[...sourceBuckets,{id:STORAGE_CANARY_BUCKET,name:STORAGE_CANARY_BUCKET,public:false}];
-  storage.objects=[...sourceObjects,{bucket_id:STORAGE_CANARY_BUCKET,name:STORAGE_CANARY_NAME,metadata:{mimetype:'text/plain'}}];
+  storage.objects=[...sourceObjects,{bucket_id:STORAGE_CANARY_BUCKET,name:STORAGE_CANARY_NAME,metadata:{mimetype:'text/plain',size:canaryBytes.length}}];
   snapshot.data.storage=storage;
+  const storageFiles=[];
+  for(const item of buildStorageObjectPlan(storage.objects)){
+    const bytes=item.bucket_id===STORAGE_CANARY_BUCKET?canaryBytes:await bridgeBytes(token,item.bucket_id,item.name);
+    storageFiles.push(writeStorageFile(item,bytes));
+  }
+  writeJson(path.join(PRIVATE,'supabase/storage/file-index.json'),{format:'rak-storage-file-index-v1',files:storageFiles});
   snapshot.drill={...(snapshot.drill||{}),storage_canary:{bucket:STORAGE_CANARY_BUCKET,name:STORAGE_CANARY_NAME,sha256:crypto.createHash('sha256').update(canaryBytes).digest('hex'),source_bucket_count:sourceBuckets.length,source_object_count:sourceObjects.length}};
   writeJson(SNAPSHOT_PATH,snapshot);
   console.log('[P1.5] private TEST export complete: tables='+names.length+', migrations='+migrations.migrations.length+', storage_source_objects='+sourceObjects.length+', storage_canary=1');
@@ -148,9 +210,15 @@ async function fetchAll(client,table){
 }
 
 async function restoreTarget(){
-  const snapshot=readJson(SNAPSHOT_PATH);const env=parseEnv(STATUS_PATH);
+  assertRestoreRunner(process.env);
+  const env=parseEnv(STATUS_PATH);
   const api=env.API_URL||env.SUPABASE_URL;const service=env.SERVICE_ROLE_KEY;const anon=env.ANON_KEY;const db=env.DB_URL;
   assert(api&&service&&anon&&db,'local Supabase status is incomplete');
+  assertLocalRestoreTarget(api,db);
+  const snapshot=readJson(SNAPSHOT_PATH);
+  assertSourceInventory(snapshot);
+  const storageIndex=readJson(path.join(PRIVATE,'supabase/storage/file-index.json'));
+  const storagePlan=verifyStorageFileIndex(snapshot.data.storage.objects,storageIndex,relative=>fs.readFileSync(path.join(PRIVATE,relative)));
   const admin=createClient(api,service,{auth:{persistSession:false,autoRefreshToken:false}});
   const users=Array.isArray(snapshot.data?.auth?.users_sanitized)?snapshot.data.auth.users_sanitized:[];
   const identities=Array.isArray(snapshot.data?.auth?.identities_sanitized)?snapshot.data.auth.identities_sanitized:[];
@@ -182,8 +250,8 @@ async function restoreTarget(){
     sql+='insert into public.'+qident(table)+' ('+columns.map(qident).join(',')+') '+(identity?'overriding system value ':'')+'select '+columns.map(qident).join(',')+' from jsonb_populate_recordset(null::public.'+qident(table)+','+sqlLit(JSON.stringify(rows))+'::jsonb);\n';
   }
   const privateRows=Array.isArray(snapshot.data?.private?.rak_rotation_import_metadata_v1)?snapshot.data.private.rak_rotation_import_metadata_v1.map(r=>remapValue(r,idMap)):[];
+  psql(db,'set session_replication_role=replica; truncate table private.rak_rotation_import_metadata_v1; set session_replication_role=origin;');
   if(privateRows.length){
-    psql(db,'set session_replication_role=replica; truncate table private.rak_rotation_import_metadata_v1; set session_replication_role=origin;');
     const columns=Object.keys(privateRows[0]);
     sql+='insert into private.rak_rotation_import_metadata_v1 ('+columns.map(qident).join(',')+') select '+columns.map(qident).join(',')+' from jsonb_populate_recordset(null::private.rak_rotation_import_metadata_v1,'+sqlLit(JSON.stringify(privateRows))+'::jsonb);\n';
   }
@@ -193,7 +261,7 @@ async function restoreTarget(){
 
   const storage=snapshot.data?.storage||{};const buckets=Array.isArray(storage.buckets)?storage.buckets:[];const objects=Array.isArray(storage.objects)?storage.objects:[];
   for(const b of buckets){const id=String(b?.id||b?.name||'');assert(id,'Storage bucket without id');const {error}=await admin.storage.createBucket(id,{public:Boolean(b?.public),fileSizeLimit:b?.file_size_limit??undefined,allowedMimeTypes:Array.isArray(b?.allowed_mime_types)?b.allowed_mime_types:undefined});assert(!error||/already exists/i.test(String(error.message||'')),'local Storage bucket restore failed');}
-  for(const o of objects){const bucket=String(o?.bucket_id||'');const name=String(o?.name||'');const file=path.join(PRIVATE,'storage-files',...safeStoragePath(bucket),...safeStoragePath(name));const bytes=fs.readFileSync(file);const {error}=await admin.storage.from(bucket).upload(name,bytes,{upsert:true,contentType:String(o?.metadata?.mimetype||'application/octet-stream')});assert(!error,'local Storage object restore failed');}
+  for(let i=0;i<storagePlan.length;i++){const item=storagePlan[i];const bytes=fs.readFileSync(path.join(PRIVATE,item.path));const record=storageFileRecord(item,bytes);assert(record.sha256===storageIndex.files[i].sha256,'Storage file changed before restore');const {error}=await admin.storage.from(item.bucket_id).upload(item.name,bytes,{upsert:true,contentType:String(objects[i]?.metadata?.mimetype||'application/octet-stream')});assert(!error,'local Storage object restore failed');}
 
   const tableProof={};
   for(const table of publicTables){const actual=await fetchAll(admin,table);const ehash=digestRows(expected[table]);const ahash=digestRows(actual);assert(expected[table].length===actual.length,'row count mismatch for '+table);assert(ehash===ahash,'row hash mismatch for '+table);tableProof[table]={rows_match:true,hash_match:true};}
@@ -236,7 +304,7 @@ async function restoreTarget(){
   const bucketIds=new Set((localBuckets||[]).map(b=>String(b.id)));
   for(const b of buckets)assert(bucketIds.has(String(b.id||b.name||'')),'restored Storage bucket missing');
   assert((localBuckets||[]).length===buckets.length,'restored Storage bucket count mismatch');
-  for(const o of objects){const bucket=String(o.bucket_id||'');const name=String(o.name||'');const {data,error}=await admin.storage.from(bucket).download(name);assert(!error&&data,'restored Storage object missing');const actual=Buffer.from(await data.arrayBuffer());const source=fs.readFileSync(path.join(PRIVATE,'storage-files',...safeStoragePath(bucket),...safeStoragePath(name)));assert(crypto.createHash('sha256').update(actual).digest('hex')===crypto.createHash('sha256').update(source).digest('hex'),'Storage byte hash mismatch');}
+  for(let i=0;i<storagePlan.length;i++){const item=storagePlan[i];const {data,error}=await admin.storage.from(item.bucket_id).download(item.name);assert(!error&&data,'restored Storage object missing');const actual=storageFileRecord(item,Buffer.from(await data.arrayBuffer()));const expected=storageIndex.files[i];assert(actual.bytes===expected.bytes&&actual.sha256===expected.sha256,'Storage byte hash mismatch');}
   const localStorageObjectCount=Number(psql(db,"select count(*) from storage.objects").trim()||0);
   assert(localStorageObjectCount===objects.length,'restored Storage object count mismatch');
   const canary=snapshot.drill?.storage_canary;assert(canary&&canary.bucket===STORAGE_CANARY_BUCKET&&canary.name===STORAGE_CANARY_NAME,'Storage canary metadata missing');
@@ -244,7 +312,7 @@ async function restoreTarget(){
   const canaryActual=Buffer.from(await canaryData.arrayBuffer());
   assert(crypto.createHash('sha256').update(canaryActual).digest('hex')===String(canary.sha256),'Storage canary SHA-256 mismatch');
 
-  const proof={format:'rak-p15-restore-proof-v1',source:'TEST Supabase via GitHub OIDC',target:'ephemeral local Supabase on GitHub-hosted runner',production_touched:false,cost_model:'public-repo standard GitHub runner + local Supabase Docker',tables:{count:publicTables.length,all_counts_match:true,all_hashes_match:true,admin_devices_intentionally_reset:true},auth:{sanitized_users:users.length,sanitized_identities:identities.length,recreated_users:idMap.size,identity_providers_verified:true,credentials_restored:false,replacement_credentials_verified:true,roles_verified:[...new Set(roleProof)].sort()},storage:{source_bucket_count:Number(canary.source_bucket_count||0),source_object_count:Number(canary.source_object_count||0),restored_bucket_count:buckets.length,restored_object_count:objects.length,bytes_verified:true,synthetic_canary:true,synthetic_canary_hash_verified:true},schema:{migration_count:sourceMigrations.length,migration_order_match:true,rls_table_flags_match:true,rls_policy_count_match:true,clean_replay_normalizations:['20260918200612:legacy-rotation-data-presence-guard','20260918203159:legacy-admin-change-log-data-presence-guard','20260918214441:worker-roster-data-presence-guard','20260918220817:employee-payload-data-presence-guard','20260919054241:recursive-identity-data-presence-guard','20260919054241:admin-login-live-profile-verification']},private_data:{rotation_import_metadata_match:true,other_private_runtime_state_intentionally_reset:true},result:'PASS'};
+  const proof={format:'rak-p15-restore-proof-v1',source:'TEST Supabase via GitHub OIDC',target:'ephemeral local Supabase on GitHub-hosted runner',production_touched:false,local_target_guard_verified:true,cost_model:'public-repo standard GitHub runner + local Supabase Docker',tables:{count:publicTables.length,all_counts_match:true,all_hashes_match:true,admin_devices_intentionally_reset:true},auth:{sanitized_users:users.length,sanitized_identities:identities.length,recreated_users:idMap.size,identity_providers_verified:true,credentials_restored:false,replacement_credentials_verified:true,roles_verified:[...new Set(roleProof)].sort()},storage:{source_bucket_count:Number(canary.source_bucket_count||0),source_object_count:Number(canary.source_object_count||0),restored_bucket_count:buckets.length,restored_object_count:objects.length,bytes_verified:true,file_index_verified:true,synthetic_canary:true,synthetic_canary_hash_verified:true},schema:{migration_count:sourceMigrations.length,migration_order_match:true,rls_table_flags_match:true,rls_policy_count_match:true,clean_replay_normalizations:['20260918200612:legacy-rotation-data-presence-guard','20260918203159:legacy-admin-change-log-data-presence-guard','20260918214441:worker-roster-data-presence-guard','20260918220817:employee-payload-data-presence-guard','20260919054241:recursive-identity-data-presence-guard','20260919054241:admin-login-live-profile-verification']},private_data:{rotation_import_metadata_match:true,other_private_runtime_state_intentionally_reset:true},result:'PASS'};
   writeJson(EVIDENCE_PATH,proof);
   console.log('[P1.5] RESTORE_DRILL_PASS tables='+publicTables.length+' auth_users='+users.length+' storage_source_objects='+Number(canary.source_object_count||0)+' storage_canary=1 migrations='+sourceMigrations.length+' rls_policies='+expectedPolicies);
 }
@@ -254,3 +322,4 @@ try{
   else if(MODE==='restore')await restoreTarget();
   else throw new Error('usage: p15-restore-drill.mjs <export|restore> <private-root>');
 }catch(error){console.error(error instanceof Error?error.message:String(error));process.exit(1);}
+

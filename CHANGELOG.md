@@ -1,3 +1,8 @@
+## RaK 2.0.61 (development)
+
+- Úplná záloha: Storage soubory mají bezpečné jedinečné ZIP cesty, mapu původních názvů, kontrolu velikosti a SHA-256. Neúplný export se nezpřístupní jako hotová záloha.
+- Zkouška obnovy: pouze izolovaný lokální TEST runner, kontrola úplnosti tabulek a Storage bajtů před obnovením i po něm, citlivé SQL chyby se do CI nevypisují. Pouze TEST, bez změny databáze nebo přihlášení.
+
 ## RaK 2.0.60 (development)
 
 - Rychlost: obnova offline rozpisů a kontrola jejich stavu využívají stejná ověřená čtení bez zbytečného opakování. Zachována kontrola revize, integrity a oprava kopie.

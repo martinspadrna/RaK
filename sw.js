@@ -1,11 +1,11 @@
 // RaK PWA service worker.
-importScripts('./rak-release-metadata.js?sw=2.0.60');
+importScripts('./rak-release-metadata.js?sw=2.0.61');
 const RELEASE_METADATA = self.RAK_RELEASE_METADATA;
 if (!RELEASE_METADATA || !RELEASE_METADATA.displayVersion || !RELEASE_METADATA.buildId) {
 throw new Error('Missing RaK release metadata');
 }
 const CACHE_VERSION = RELEASE_METADATA.cacheVersion;
-const SW_RELEASE_CACHE_MARKER = 'v2.0.60';
+const SW_RELEASE_CACHE_MARKER = 'v2.0.61';
 if (CACHE_VERSION !== SW_RELEASE_CACHE_MARKER) {
 throw new Error('Service worker release marker does not match release metadata');
 }
@@ -27,11 +27,11 @@ const DEVELOPMENT_FULL_APP_AUDIT_POLICY = 'export-manifest-current;diagnostics-n
 const DEVELOPMENT_EXPORT_PREFLIGHT_POLICY = 'stale-usage-css-sql-removed;runtime-cleanup;same-version-cache-refresh';
 const DEVELOPMENT_COMPLETE_BACKUP_POLICY = 'owner-only-rpc;repo-sha-snapshot;deployed-runtime;sanitized-auth;schema-rls-rpc;storage-bytes';
 const DEVELOPMENT_COMPLETE_BACKUP_IOS_POLICY = 'single-same-origin-source-archive;no-raw-github-fetch;expanded-repository-folder';
-const RAK_RELEASE_170_POLICY = 'display-1.9;technical-2.0.60;cache-v2.0.60;startup-auth-restore-only;about-performance-parity;complete-backup-preserved';
-const RAK_170_STARTUP_AUTH_HOTFIX_ASSETS = ['./core.js?v=2.0.60', './app-admin-unlock.js?v=2.0.60', './app-menu-pages.js?v=2.0.60'];
-const RAK_170_SHIFT_REPORT_HOTFIX_ASSETS = ['./rak-shift-report.js?v=2.0.60'];
-const RAK_170_REPORT_APPEARANCE_ASSETS = ['./app.js?v=2.0.60', './appearance-theme.js?v=2.0.60', './rak-shift-report.js?v=2.0.60'];
-const RAK_170_GENERATOR_STAFFING_ASSETS = ['./admin-rotation-generator.js?v=2.0.60', './admin-rotation.js?v=2.0.60', './rotation-tasks.js?v=2.0.60'];
+const RAK_RELEASE_170_POLICY = 'display-1.9;technical-2.0.61;cache-v2.0.61;startup-auth-restore-only;about-performance-parity;complete-backup-preserved';
+const RAK_170_STARTUP_AUTH_HOTFIX_ASSETS = ['./core.js?v=2.0.61', './app-admin-unlock.js?v=2.0.61', './app-menu-pages.js?v=2.0.61'];
+const RAK_170_SHIFT_REPORT_HOTFIX_ASSETS = ['./rak-shift-report.js?v=2.0.61'];
+const RAK_170_REPORT_APPEARANCE_ASSETS = ['./app.js?v=2.0.61', './appearance-theme.js?v=2.0.61', './rak-shift-report.js?v=2.0.61'];
+const RAK_170_GENERATOR_STAFFING_ASSETS = ['./admin-rotation-generator.js?v=2.0.61', './admin-rotation.js?v=2.0.61', './rotation-tasks.js?v=2.0.61'];
 const RAK_SHIFT_REPORT_MO_POLICY = 'separate-normal-free-lines;restore-free-draft';
 const DEVELOPMENT_COMPLETE_BACKUP_INVENTORY_POLICY = 'git-tracked-only;archive-inventory-aligned';
 const RAK_17100_BACKUP_SOURCE_POLICY = 'same-origin-build-verified-zip;embedded-exactly;no-client-reparse';
@@ -41,23 +41,23 @@ const RAK_17100_BACKUP_SOURCE_POLICY = 'same-origin-build-verified-zip;embedded-
 const STATIC_CACHE = `rotace-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `rotace-runtime-${CACHE_VERSION}`;
 const PREWARM_CACHE = `rotace-prewarm-${CACHE_VERSION}`;
-const SAME_VERSION_HOTFIX_ASSETS = ['./app-menu-pages.js?v=2.0.60', './admin-shift-overview.js?v=2.0.60', './rak-release-metadata.js'];
-const DEVELOPMENT_EXPORT_HOTFIX_ASSETS = ['./export.js?v=2.0.60', './rak-lazy-external-libs.js?v=2.0.60'];
-const DEVELOPMENT_COMPLETE_BACKUP_HOTFIX_ASSETS = ['./app.js?v=2.0.60', './app-menu-admin-renderer.js?v=2.0.60', './rak-complete-backup.js?v=2.0.60'];
+const SAME_VERSION_HOTFIX_ASSETS = ['./app-menu-pages.js?v=2.0.61', './admin-shift-overview.js?v=2.0.61', './rak-release-metadata.js'];
+const DEVELOPMENT_EXPORT_HOTFIX_ASSETS = ['./export.js?v=2.0.61', './rak-lazy-external-libs.js?v=2.0.61'];
+const DEVELOPMENT_COMPLETE_BACKUP_HOTFIX_ASSETS = ['./app.js?v=2.0.61', './app-menu-admin-renderer.js?v=2.0.61', './rak-complete-backup.js?v=2.0.61'];
 // Development-only invalidace starých admin/Supabase assetů po oddělení test DB.
 const DEVELOPMENT_ADMIN_HOTFIX_ASSETS = [
-'./app.js?v=2.0.60',
-'./supabase-config.js?v=2.0.60',
-'./supabase-bridge.js?v=2.0.60',
-'./app-rotation-sync.js?v=2.0.60',
-'./app-admin-unlock.js?v=2.0.60',
-'./app-menu.js?v=2.0.60',
-'./app-menu-admin-shell.js?v=2.0.60',
-'./app-menu-shift-report.js?v=2.0.60',
-'./app-home-boot.js?v=2.0.60',
+'./app.js?v=2.0.61',
+'./supabase-config.js?v=2.0.61',
+'./supabase-bridge.js?v=2.0.61',
+'./app-rotation-sync.js?v=2.0.61',
+'./app-admin-unlock.js?v=2.0.61',
+'./app-menu.js?v=2.0.61',
+'./app-menu-admin-shell.js?v=2.0.61',
+'./app-menu-shift-report.js?v=2.0.61',
+'./app-home-boot.js?v=2.0.61',
 './kalirna-daymod-override.js?v=20260912-1',
 './kalirna-stats-override.js?v=20260913-1',
-'./rotation-tasks.js?v=2.0.60'
+'./rotation-tasks.js?v=2.0.61'
 ];
 
 const DEVELOPMENT_ASSET_HOTFIX_ASSETS = [
@@ -100,23 +100,23 @@ const CORE = [
 './',
 './index.html',
 './rak-release-metadata.js',
-'./rak-runtime-diagnostics.js?v=2.0.60',
+'./rak-runtime-diagnostics.js?v=2.0.61',
 './manifest.webmanifest',
-'./assets/app-icons/icon-any-180.png?v=2.0.60',
-'./assets/app-icons/icon-any-32.png?v=2.0.60',
-'./assets/app-icons/icon-any-192.png?v=2.0.60',
-'./assets/app-icons/icon-any-512.png?v=2.0.60',
-'./assets/app-icons/icon-32.png?v=2.0.60',
-'./assets/app-icons/icon-192.png?v=2.0.60',
-'./assets/app-icons/icon-512.png?v=2.0.60',
+'./assets/app-icons/icon-any-180.png?v=2.0.61',
+'./assets/app-icons/icon-any-32.png?v=2.0.61',
+'./assets/app-icons/icon-any-192.png?v=2.0.61',
+'./assets/app-icons/icon-any-512.png?v=2.0.61',
+'./assets/app-icons/icon-32.png?v=2.0.61',
+'./assets/app-icons/icon-192.png?v=2.0.61',
+'./assets/app-icons/icon-512.png?v=2.0.61',
 './assets/rak-login-crab.png'
 ];
 
 const WARM_START = [
 './supabase-vendor-2.110.7.js',
-'./rak-runtime-diagnostics.js?v=2.0.60',
-'./app.js?v=2.0.60',
-'./rak-rotation-local-store.js?v=2.0.60',
+'./rak-runtime-diagnostics.js?v=2.0.61',
+'./app.js?v=2.0.61',
+'./rak-rotation-local-store.js?v=2.0.61',
 './data.js',
 './module-readiness.js',
 './rak-namespace.js',
@@ -159,82 +159,82 @@ const WARM_START = [
 './assets/dashboard-icons/jidelnilistek.png',
 './assets/dashboard-icons/kantyna.png',
 './assets/dashboard-icons/vyplata.png',
-'./supabase-config.js?v=2.0.60',
-'./rak-user-profile.js?v=2.0.60',
-'./rak-auth-gate.js?v=2.0.60',
-'./rak-account-access.js?v=2.0.60',
-'./rak-login-splash.js?v=2.0.60',
-'./rak-login-fix.js?v=2.0.60',
-'./rak-login-life.js?v=2.0.60',
-'./core.js?v=2.0.60',
-'./lifecycle.js?v=2.0.60',
-'./app-runtime-guards.js?v=2.0.60',
-'./qr.js?v=2.0.60',
+'./supabase-config.js?v=2.0.61',
+'./rak-user-profile.js?v=2.0.61',
+'./rak-auth-gate.js?v=2.0.61',
+'./rak-account-access.js?v=2.0.61',
+'./rak-login-splash.js?v=2.0.61',
+'./rak-login-fix.js?v=2.0.61',
+'./rak-login-life.js?v=2.0.61',
+'./core.js?v=2.0.61',
+'./lifecycle.js?v=2.0.61',
+'./app-runtime-guards.js?v=2.0.61',
+'./qr.js?v=2.0.61',
 './rak-qr-data.js',
-'./payroll.js?v=2.0.60',
-'./dashboard.js?v=2.0.60',
-'./appearance-theme.js?v=2.0.60',
-'./ui.js?v=2.0.60',
-'./app-navigation.js?v=2.0.60',
-'./app-bottom-nav.js?v=2.0.60',
-'./app-actions.js?v=2.0.60',
-'./app-pwa-connectivity.js?v=2.0.60',
-'./app-home-boot.js?v=2.0.60',
-'./rak-runtime-stability.js?v=2.0.60',
-'./rak-mobile-layout-guard.js?v=2.0.60',
-'./rak-feature-routing.js?v=2.0.60',
-'./rak-cleanup-schedule.js?v=2.0.60',
-'./stats.js?v=2.0.60',
-'./rotation-name-index.js?v=2.0.60',
-'./rotace.js?v=2.0.60',
-'./rotation-tasks.js?v=2.0.60',
-'./admin-daymods.js?v=2.0.60',
-'./app-rotation-controls.js?v=2.0.60',
+'./payroll.js?v=2.0.61',
+'./dashboard.js?v=2.0.61',
+'./appearance-theme.js?v=2.0.61',
+'./ui.js?v=2.0.61',
+'./app-navigation.js?v=2.0.61',
+'./app-bottom-nav.js?v=2.0.61',
+'./app-actions.js?v=2.0.61',
+'./app-pwa-connectivity.js?v=2.0.61',
+'./app-home-boot.js?v=2.0.61',
+'./rak-runtime-stability.js?v=2.0.61',
+'./rak-mobile-layout-guard.js?v=2.0.61',
+'./rak-feature-routing.js?v=2.0.61',
+'./rak-cleanup-schedule.js?v=2.0.61',
+'./stats.js?v=2.0.61',
+'./rotation-name-index.js?v=2.0.61',
+'./rotace.js?v=2.0.61',
+'./rotation-tasks.js?v=2.0.61',
+'./admin-daymods.js?v=2.0.61',
+'./app-rotation-controls.js?v=2.0.61',
 './styles-calc-panels.css',
 './styles-calculators-mid.css',
-'./brusy.js?v=2.0.60',
-'./soustruhy.js?v=2.0.60',
-'./admin-fhb-calibration.js?v=2.0.60',
-'./brusy-fhb-correction.js?v=2.0.60',
-'./brusy-fhb-v157.js?v=2.0.60',
-'./brusy-fhb-v158.js?v=2.0.60',
-'./changelog.js?v=2.0.60',
-'./app-menu.js?v=2.0.60',
-'./app-menu-admin-shell.js?v=2.0.60',
-'./app-menu-admin-renderer.js?v=2.0.60',
-'./app-menu-pages.js?v=2.0.60',
-'./app-menu-bug-report.js?v=2.0.60',
-'./app-menu-profile.js?v=2.0.60',
-'./app-menu-shift-report.js?v=2.0.60',
-'./app-admin-unlock.js?v=2.0.60',
-'./rak-vacation-report.js?v=2.0.60',
-'./rak-shift-report.js?v=2.0.60',
-'./rak-shift-report-share.js?v=2.0.60',
-'./supabase-bridge.js?v=2.0.60',
-'./app-rotation-sync.js?v=2.0.60',
-'./features/shift-overview-image.js?v=2.0.60',
-'./features/shift-overview-extra.css?v=2.0.60',
-'./features/shift-report-sections.css?v=2.0.60',
-'./features/rotation-calendar-refresh.js?v=2.0.60'
+'./brusy.js?v=2.0.61',
+'./soustruhy.js?v=2.0.61',
+'./admin-fhb-calibration.js?v=2.0.61',
+'./brusy-fhb-correction.js?v=2.0.61',
+'./brusy-fhb-v157.js?v=2.0.61',
+'./brusy-fhb-v158.js?v=2.0.61',
+'./changelog.js?v=2.0.61',
+'./app-menu.js?v=2.0.61',
+'./app-menu-admin-shell.js?v=2.0.61',
+'./app-menu-admin-renderer.js?v=2.0.61',
+'./app-menu-pages.js?v=2.0.61',
+'./app-menu-bug-report.js?v=2.0.61',
+'./app-menu-profile.js?v=2.0.61',
+'./app-menu-shift-report.js?v=2.0.61',
+'./app-admin-unlock.js?v=2.0.61',
+'./rak-vacation-report.js?v=2.0.61',
+'./rak-shift-report.js?v=2.0.61',
+'./rak-shift-report-share.js?v=2.0.61',
+'./supabase-bridge.js?v=2.0.61',
+'./app-rotation-sync.js?v=2.0.61',
+'./features/shift-overview-image.js?v=2.0.61',
+'./features/shift-overview-extra.css?v=2.0.61',
+'./features/shift-report-sections.css?v=2.0.61',
+'./features/rotation-calendar-refresh.js?v=2.0.61'
 ];
 
 const OFFLINE_REQUIRED = Object.freeze([
 './supabase-vendor-2.110.7.js',
-'./rak-runtime-diagnostics.js?v=2.0.60','./app.js?v=2.0.60','./rak-rotation-local-store.js?v=2.0.60','./data.js','./module-readiness.js','./rak-namespace.js','./rak-dom-security-hardening.js',
-'./core.js?v=2.0.60','./lifecycle.js?v=2.0.60','./app-runtime-guards.js?v=2.0.60','./ui.js?v=2.0.60',
-'./app-navigation.js?v=2.0.60','./app-bottom-nav.js?v=2.0.60','./app-actions.js?v=2.0.60',
-'./app-pwa-connectivity.js?v=2.0.60','./app-home-boot.js?v=2.0.60','./rak-runtime-stability.js?v=2.0.60',
-'./rak-mobile-layout-guard.js?v=2.0.60','./rak-feature-routing.js?v=2.0.60','./rak-cleanup-schedule.js?v=2.0.60','./stats.js?v=2.0.60',
-'./rotation-name-index.js?v=2.0.60','./rotace.js?v=2.0.60','./rotation-tasks.js?v=2.0.60','./admin-daymods.js?v=2.0.60',
-'./app-rotation-controls.js?v=2.0.60','./supabase-config.js?v=2.0.60','./supabase-bridge.js?v=2.0.60',
-'./app-rotation-sync.js?v=2.0.60',
+'./rak-runtime-diagnostics.js?v=2.0.61','./app.js?v=2.0.61','./rak-rotation-local-store.js?v=2.0.61','./data.js','./module-readiness.js','./rak-namespace.js','./rak-dom-security-hardening.js',
+'./core.js?v=2.0.61','./lifecycle.js?v=2.0.61','./app-runtime-guards.js?v=2.0.61','./ui.js?v=2.0.61',
+'./app-navigation.js?v=2.0.61','./app-bottom-nav.js?v=2.0.61','./app-actions.js?v=2.0.61',
+'./app-pwa-connectivity.js?v=2.0.61','./app-home-boot.js?v=2.0.61','./rak-runtime-stability.js?v=2.0.61',
+'./rak-mobile-layout-guard.js?v=2.0.61','./rak-feature-routing.js?v=2.0.61','./rak-cleanup-schedule.js?v=2.0.61','./stats.js?v=2.0.61',
+'./rotation-name-index.js?v=2.0.61','./rotace.js?v=2.0.61','./rotation-tasks.js?v=2.0.61','./admin-daymods.js?v=2.0.61',
+'./app-rotation-controls.js?v=2.0.61','./supabase-config.js?v=2.0.61','./supabase-bridge.js?v=2.0.61',
+'./app-rotation-sync.js?v=2.0.61',
 './styles.css','./styles-inline-legacy.css','./styles-base.css','./styles-layout.css','./styles-theme.css','./styles-responsive.css','./styles-modal.css',
 './styles-bottom-nav-runtime.css','./styles-overrides-legacy-late.css','./styles-menu-polish.css','./styles-calc-panels.css','./styles-calculators-mid.css',
-'./brusy.js?v=2.0.60','./soustruhy.js?v=2.0.60','./admin-fhb-calibration.js?v=2.0.60',
-'./brusy-fhb-correction.js?v=2.0.60','./brusy-fhb-v157.js?v=2.0.60','./brusy-fhb-v158.js?v=2.0.60',
-'./changelog.js?v=2.0.60','./app-menu.js?v=2.0.60','./app-menu-admin-shell.js?v=2.0.60','./app-menu-admin-renderer.js?v=2.0.60','./app-menu-pages.js?v=2.0.60',
-'./app-menu-bug-report.js?v=2.0.60','./app-menu-profile.js?v=2.0.60','./app-menu-shift-report.js?v=2.0.60',
-'./app-admin-unlock.js?v=2.0.60','./rak-vacation-report.js?v=2.0.60','./rak-shift-report.js?v=2.0.60','./rak-shift-report-share.js?v=2.0.60',
+'./brusy.js?v=2.0.61','./soustruhy.js?v=2.0.61','./admin-fhb-calibration.js?v=2.0.61',
+'./brusy-fhb-correction.js?v=2.0.61','./brusy-fhb-v157.js?v=2.0.61','./brusy-fhb-v158.js?v=2.0.61',
+'./changelog.js?v=2.0.61','./app-menu.js?v=2.0.61','./app-menu-admin-shell.js?v=2.0.61','./app-menu-admin-renderer.js?v=2.0.61','./app-menu-pages.js?v=2.0.61',
+'./app-menu-bug-report.js?v=2.0.61','./app-menu-profile.js?v=2.0.61','./app-menu-shift-report.js?v=2.0.61',
+'./app-admin-unlock.js?v=2.0.61','./rak-vacation-report.js?v=2.0.61','./rak-shift-report.js?v=2.0.61','./rak-shift-report-share.js?v=2.0.61',
 './assets/nav-icons/home-gray.png','./assets/nav-icons/home-green.png',
 './assets/nav-icons/rotace-gray.png','./assets/nav-icons/rotace-green.png',
 './assets/nav-icons/kalkulacky-gray.png','./assets/nav-icons/kalkulacky-green.png',
@@ -242,10 +242,10 @@ const OFFLINE_REQUIRED = Object.freeze([
 './assets/dashboard-icons/eportal.png','./assets/dashboard-icons/hourglass.png',
 './assets/dashboard-icons/jidelna.png','./assets/dashboard-icons/jidelnilistek.png',
 './assets/dashboard-icons/kantyna.png','./assets/dashboard-icons/vyplata.png',
-'./features/shift-overview-image.js?v=2.0.60',
-'./features/shift-overview-extra.css?v=2.0.60',
-'./features/shift-report-sections.css?v=2.0.60',
-'./features/rotation-calendar-refresh.js?v=2.0.60'
+'./features/shift-overview-image.js?v=2.0.61',
+'./features/shift-overview-extra.css?v=2.0.61',
+'./features/shift-report-sections.css?v=2.0.61',
+'./features/rotation-calendar-refresh.js?v=2.0.61'
 ]);
 
 const STATIC_EXT = /\.(?:js|css|png|jpg|jpeg|webp|svg|ico|json|webmanifest)$/i;
@@ -354,7 +354,7 @@ try {
 
 // Stage replacement assets before clearing older caches.
 async function prewarmRotationToolbarUpdate() {
-const assets = ['./admin-rotation-editor.js?v=2.0.60', './admin-daymods.js?v=2.0.60', './app-menu-admin-renderer.js?v=2.0.60', './rak-shift-report.js?v=2.0.60', './rak-shift-report-share.js?v=2.0.60'];
+const assets = ['./admin-rotation-editor.js?v=2.0.61', './admin-daymods.js?v=2.0.61', './app-menu-admin-renderer.js?v=2.0.61', './rak-shift-report.js?v=2.0.61', './rak-shift-report-share.js?v=2.0.61'];
 const replacements = await Promise.all(assets.map(async url => {
   const response = await fetchBuildAsset(url);
   if (!cacheable(response)) throw new Error('[RaK] missing rotation toolbar update');
