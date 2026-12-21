@@ -69,6 +69,12 @@ test('7 available workers require exactly 4 TO + 3 MO', () => {
     ['MSKC03', 'MSKC04', 'MFKF10']);
 });
 
+test('6 available workers require 4 TO + 2 MO', () => {
+  const available = known.slice(4);
+  assert.equal(f.adminRotationGeneratorHardTarget(known, available), 4);
+  assert.deepEqual(f.adminRotationGeneratorSoftSlotPlan(2).map(idx=>softMachines[idx]),['MSKC03','MFKF10']);
+});
+
 test('Starý must not be automatically put on either lathe in 2+1; mill stays allowed', () => {
   const day = monthWithAbsent(known.slice(0, 3));
   assert.equal(f.adminRotationGeneratorCanAutoUseSoftMachine(day, 0, 'MSKC03', 'Starý', known), false);
@@ -112,3 +118,4 @@ test('TO cursor advances from actual assigned machine, not a stale prediction', 
  f.adminRotationGeneratorAdvanceHardCycle(counters,'Kmínek','TPKW02');
  assert.equal(f.adminRotationGeneratorNextHardCycleMachine(counters,'Kmínek'),'TBKR01');
 });
+

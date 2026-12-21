@@ -39,7 +39,7 @@ test('calendar and overtime use UTC civil weeks and generator uses chronological
  assert.ok(read('admin-rotation-overtime.js').includes('Date.UTC(currentWeek.getFullYear()'));
  assert.ok(source.includes('return rakEnsureFutureRotationMonths(src);'));
  assert.ok(read('admin-rotation-generator.js').includes('adminRotationMonthSortValue(monthKey) < targetSort'));
- assert.ok(read('brusy.js').includes('makeSortDateFromMonthKey(monthKey, 1)'));
+ assert.ok(read('rotation-name-index.js').includes('makeSortDateFromMonthKey(monthKey, 1)'));
 });
 
 test('2027 has exactly the 13 production-calendar holidays, including 17 November not 17 October',()=>{
@@ -62,3 +62,4 @@ test('on an actual D-team workday the 17 October shift remains and 17 November i
  assert.ok(!nov.hard.rows.some(row=>row.date.startsWith('17.11.')));
  assert.ok(!nov.soft.rows.some(row=>row.date.startsWith('17.11.')));
 });
+

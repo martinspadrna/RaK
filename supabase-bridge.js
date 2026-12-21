@@ -1988,10 +1988,18 @@
   async function loadBestOfflineRotationState(options) {
     const opts = options && typeof options === 'object' ? options : {};
     if (window.RakRotationLocalStore && typeof window.RakRotationLocalStore.loadBestOfflineRotationState === 'function') {
-      const selected = await window.RakRotationLocalStore.loadBestOfflineRotationState(opts);
-      const diag = typeof window.RakRotationLocalStore.getRotationOfflineDiagnostics === 'function'
-        ? await window.RakRotationLocalStore.getRotationOfflineDiagnostics()
-        : null;
+      const store = window.RakRotationLocalStore;
+      let selected, diag;
+      if (typeof store.loadBestOfflineRotationStateWithDiagnostics === 'function') {
+        const result = await store.loadBestOfflineRotationStateWithDiagnostics(opts);
+        selected = result.selected;
+        diag = result.diagnostics;
+      } else {
+        // Compatibility with a previous local-store script during a PWA update.
+        selected = await store.loadBestOfflineRotationState(opts);
+        diag = typeof store.getRotationOfflineDiagnostics === 'function'
+          ? await store.getRotationOfflineDiagnostics() : null;
+      }
       state.cacheGuard.rotationOfflineReady = !!(diag && diag.offlineReady);
       state.cacheGuard.rotationOfflineCopies = Math.max(0, Number(diag && diag.copies || 0) || 0);
       state.cacheGuard.rotationOfflineSelection = String(diag && diag.selectedSource || '');
@@ -6276,3 +6284,4 @@
     setTimeout(init, 0);
   }
 })();
+

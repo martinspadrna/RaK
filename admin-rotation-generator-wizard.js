@@ -134,23 +134,12 @@ function adminRotationGeneratorBuildMonthOptions(selected, selectedYear) {
 function adminRotationGeneratorAlignAbsencesToDays(days, absencesByDay) {
   const workingDays = Array.isArray(days) ? days.map((date) => String(date || '').trim()).filter(Boolean) : [];
   const source = Array.isArray(absencesByDay) ? absencesByDay : [];
-  const exactMap = new Map();
-  const baseMap = new Map();
-  source.forEach((day, idx) => {
-    const date = String(day && day.date || '').trim();
-    if (!date) return;
-    const exact = adminRotationDateLabel(date);
-    const base = adminRotationDateBaseKey(date);
-    if (exact && !exactMap.has(exact)) exactMap.set(exact, idx);
-    if (base && !baseMap.has(base)) baseMap.set(base, idx);
-  });
   return workingDays.map((date) => {
     const exact = adminRotationDateLabel(date);
-    const base = adminRotationDateBaseKey(date);
-    let sourceIdx = exactMap.has(exact) ? exactMap.get(exact) : -1;
-    if ((!Number.isFinite(sourceIdx) || sourceIdx < 0) && baseMap.has(base)) sourceIdx = baseMap.get(base);
-    const rows = Number.isFinite(sourceIdx) && source[sourceIdx] && Array.isArray(source[sourceIdx].rows)
-      ? source[sourceIdx].rows.map((row) => ({ person: String(row && row.person || '').trim(), code: String(row && row.code || '').trim() }))
+    const match = source.find(day => adminRotationDateLabel(day?.date) === exact)
+      || source.find(day => !adminRotationShiftCode(day?.date) && adminRotationShiftEntryMatches(day, date));
+    const rows = Array.isArray(match?.rows)
+      ? match.rows.map(row => ({ person: String(row?.person || '').trim(), code: String(row?.code || '').trim() }))
       : [];
     return { date, rows };
   });
@@ -1101,6 +1090,8 @@ function adminRotationUnplannedAssertSelectedDayStaffing(month, allowedDateLabel
 
     const hardTarget = adminRotationGeneratorHardTarget(knownNames, available);
     const softTarget = Math.max(0, Math.min(SOFT_MACHINE_HEADERS.length, available.length - hardTarget));
+    if (adminRotationThreeAbsenceStaffingIssues(hardRow, softRow, knownNames, blocked).length)
+      throw new Error(String(date || '') + ': fyzické obsazení při 6/7 lidech neodpovídá plánu.');
     if (hardAssigned.length !== hardTarget || softAssigned.length !== softTarget || activeAssigned.length !== available.length) {
       throw new Error(String(date || '') + ': přepočet nemá správný fyzický počet lidí na TO/MO.');
     }
@@ -1846,3 +1837,4 @@ function adminRotationGetAllowedGeneratorMonthKeys() {
 }
 
 try { if (typeof window.rakMarkModuleReady === 'function') window.rakMarkModuleReady('admin-rotation-generator-wizard.js', 'loaded', { source: 'dynamic-loader' }); } catch (err) {}
+

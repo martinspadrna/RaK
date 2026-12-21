@@ -15,10 +15,14 @@ function applyRakRotationState(payload, options) {
   }
 
   if (typeof saveRotationData === 'function') saveRotationData();
+  // renderRotace owns the person, month and statistics subviews already.
+  // Running them separately after a complete render repeated expensive work.
   if (typeof renderRotace === 'function') renderRotace();
-  if (typeof renderStatsPanel === 'function') renderStatsPanel();
-  if (typeof app !== 'undefined' && app.selectedMonth && typeof renderMonth === 'function') renderMonth(app.selectedMonth);
-  if (typeof app !== 'undefined' && app.selectedName && typeof renderPerson === 'function') renderPerson(app.selectedName);
+  else {
+    if (typeof renderStatsPanel === 'function') renderStatsPanel();
+    if (typeof app !== 'undefined' && app.selectedMonth && typeof renderMonth === 'function') renderMonth(app.selectedMonth);
+    if (typeof app !== 'undefined' && app.selectedName && typeof renderPerson === 'function') renderPerson(app.selectedName);
+  }
   if (typeof updateImportBoxVisibility === 'function') updateImportBoxVisibility();
 
   // RAK_17082_ROTATION_UI_REHYDRATE: applying cached/remote Rotation is a state
@@ -53,7 +57,16 @@ function refreshRakMachineSettingsInBackground(bridge) {
   if (!bridge || typeof bridge.loadMachineSettings !== 'function' || typeof app === 'undefined') return;
   void bridge.loadMachineSettings()
     .then((rows) => {
-      if(Array.isArray(rows)&&rows.length){const before=typeof rakRosterFingerprint==='function'?rakRosterFingerprint():null;app.machineSettingsRows=rows;if(before!==null)rakRefreshRosterUi(before);}
+      if (Array.isArray(rows) && rows.length) {
+        const before = typeof rakRosterFingerprint === 'function' ? rakRosterFingerprint() : null;
+        app.machineSettingsRows = rows;
+        if (!app.adminRotationDirty && !document.getElementById('adminRotationEditor') && typeof rakRefreshGeneratedCalendarMonths === 'function' && rakRefreshGeneratedCalendarMonths(app.rotation)) {
+          if (typeof renderRotace === 'function') renderRotace();
+          if (typeof renderStatsPanel === 'function') renderStatsPanel();
+          if (typeof updateDashboard === 'function') updateDashboard();
+        }
+        if (before !== null) rakRefreshRosterUi(before);
+      }
     })
     .catch((settingsErr) => console.warn('Machine settings sync failed', settingsErr));
 }
@@ -339,3 +352,4 @@ window.hydrateRakRotationFromOfflineCache = hydrateRakRotationFromOfflineCache;
 window.syncRotationFromSupabase = syncRotationFromSupabase;
 window.saveRotationToSupabase = saveRotationToSupabase;
 installRakSupabaseSecureWriteGate();
+

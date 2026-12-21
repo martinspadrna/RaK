@@ -399,3 +399,6 @@
     min-width:0 !important;
   }
 }
+
+/* Keyboard-only focus for existing delegated calculator actions. */
+:is(#kalkulacky,#soustruhy,#brusy) [role="button"][data-action]:focus-visible{outline:2px solid currentColor;outline-offset:-3px}

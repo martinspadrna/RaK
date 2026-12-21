@@ -22,8 +22,10 @@ test('verify job cannot deploy and release job depends on complete green verific
   assert(verify.includes('tools/release-evidence.test.mjs'));
   assert(verify.includes('npm run vercel-build\n          npm run vercel-build'),'two complete builds remain mandatory');
   assert(!/\bvercel\s+(?:deploy|--prod)\b/.test(verify),'verify job must never deploy');
-  assert.match(release,/needs: verify/);
+  assert(release.includes('needs: [verify, p15_restore_drill]'),'release must await verification and requested restore drill');
   assert.match(release,/github\.event_name == 'push'.*github\.ref == 'refs\/heads\/development'.*needs\.verify\.result == 'success'/);
+  assert(release.includes("always() && !cancelled()"),'explicit conditions must distinguish skipped optional drill from failure/cancellation');
+  assert(release.includes("needs.p15_restore_drill.result == 'success' || (!contains(github.event.head_commit.message, '[p15-drill]') && needs.p15_restore_drill.result == 'skipped')"),'a failed or skipped requested drill must block preview release');
   assert(release.includes('ref: ${{ github.sha }}'),'release checkout must use exact green SHA');
   assert(release.includes('VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN_2 }}'),'encrypted Vercel credential missing');
   assert(release.includes('vercel@59.24.0'),'Vercel CLI must be pinned');
@@ -55,3 +57,4 @@ test('release job proves exact SHA, HTTP TEST isolation, rollback and durable ev
   assert(release.includes('retention-days: 90'));
   assert(release.includes('production-before.json')&&release.includes('production-after.json'));
 });
+

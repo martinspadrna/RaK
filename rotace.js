@@ -282,13 +282,30 @@ function getPersonScheduleEntries(name, nameIndex = buildNameIndex(app.rotation)
     return has01 ? "" : " (+MSKC01)";
   };
 
-  const groups = new Map();
+  // Date-only legacy absences apply to every explicitly recorded shift on that day.
+  const shiftsByDay = new Map();
+  const entryShift = entry => String(normalizeShiftText(entry.shift || '') || '').trim().toUpperCase();
   rawEntries.forEach(entry => {
+    const date = new Date(entry.sortDate), shift = entryShift(entry);
+    if (!shift || Number.isNaN(date.getTime())) return;
+    const key = dayKey(date);
+    if (!shiftsByDay.has(key)) shiftsByDay.set(key, new Set());
+    shiftsByDay.get(key).add(shift);
+  });
+  const expandedEntries = rawEntries.flatMap(entry => {
+    const shifts = shiftsByDay.get(dayKey(entry.sortDate));
+    return entry.absence && !entryShift(entry) && shifts?.size
+      ? Array.from(shifts, shift => ({ ...entry, shift })) : [entry];
+  });
+  const groups = new Map();
+  expandedEntries.forEach(entry => {
     const dateObj = new Date(entry.sortDate);
     if (Number.isNaN(dateObj.getTime())) return;
-    if (getSpecialWorkInfo(dateObj)) return;
+    const shift = entryShift(entry);
+    const win = shift ? getPersonScheduleEntryWindow(entry) : null;
+    if (getSpecialWorkInfo(win?.start || dateObj)) return;
 
-    const key = dayKey(dateObj);
+    const key = dayKey(dateObj) + '|' + shift;
     if (!groups.has(key)) {
       groups.set(key, {
         sortDate: new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate(), 12, 0, 0, 0).toISOString(),
@@ -317,7 +334,8 @@ function getPersonScheduleEntries(name, nameIndex = buildNameIndex(app.rotation)
           : getSoftMachineDisplayLabel(best, app.rotation) + getSharedSoftSuffix(best)
       };
     })
-    .sort((a, b) => a.sortDate.localeCompare(b.sortDate));
+    .sort((a, b) => a.sortDate.localeCompare(b.sortDate)
+      || (getPersonScheduleEntryWindow(a)?.start.getTime() || 0) - (getPersonScheduleEntryWindow(b)?.start.getTime() || 0));
 
   let currentIdx = entries.findIndex(entry => {
     if (entry && entry.absence) return false;

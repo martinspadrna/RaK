@@ -58,7 +58,8 @@
     if (!validRotation(rotation)) return false;
     let expected = '';
     try { expected = JSON.stringify(rotation); } catch (_) { return false; }
-    if (!safeWriteJson(LOCAL_ROTATION_KEY, rotation)) return false;
+    // Reuse the exact serialized value for both the write and read-back check.
+    try { localStorage.setItem(LOCAL_ROTATION_KEY, expected); } catch (_) { return false; }
     try { return localStorage.getItem(LOCAL_ROTATION_KEY) === expected; }
     catch (_) { return !!readCanonical(); }
   }
@@ -94,7 +95,7 @@
     if (!rotation) return null;
     const actual = fingerprint(rotation);
     const rawMeta = snapshot && snapshot.rotationMeta && typeof snapshot.rotationMeta === 'object' ? snapshot.rotationMeta : {};
-    let meta = normalizeMeta(rawMeta, snapshot && (snapshot.rotationSavedAt || snapshot.updatedAt) || 0, rotation);
+    let meta = normalizeMeta(Object.assign({}, rawMeta, { fingerprint: actual }), snapshot && (snapshot.rotationSavedAt || snapshot.updatedAt) || 0, rotation);
     if (rawMeta.fingerprint && String(rawMeta.fingerprint) !== actual) {
       meta = normalizeMeta({ source: 'local-cache-unverified', fingerprint: actual }, 0, rotation);
     }
@@ -141,7 +142,7 @@
       if (!validRotation(stored && stored.payload)) return null;
       const actual = fingerprint(stored.payload);
       if (stored.fingerprint && String(stored.fingerprint) !== actual) return null;
-      const meta = normalizeMeta(stored, stored.savedAt || 0, stored.payload);
+      const meta = normalizeMeta(Object.assign({}, stored, { fingerprint: actual }), stored.savedAt || 0, stored.payload);
       return {
         id: 'main',
         payload: stored.payload,
@@ -169,18 +170,26 @@
       (String(b.meta && b.meta.source || '') === 'durable-cache' ? 1 : 0);
   }
 
-  async function loadBestOfflineRotationState(options) {
-    const opts = options && typeof options === 'object' ? options : {};
-    let local = loadCachedRotationState();
-    let durable = await loadDurableRotationState();
+  function selectRotationCandidate(local, durable) {
     const candidates = [local, durable].filter(item => item && validRotation(item.payload));
-    if (!candidates.length) return null;
-    let selected = candidates[0];
+    let selected = candidates[0] || null;
     for (let i = 1; i < candidates.length; i += 1) {
       if (compareCandidates(candidates[i], selected) > 0) selected = candidates[i];
     }
-    if (opts.repair !== false) {
-      const selectedFingerprint = fingerprint(selected.payload);
+    return selected;
+  }
+
+  // RAK_2060: each candidate has already been fingerprinted against its actual
+  // payload in the readers. Reuse those per-read values, not an across-call cache.
+  // The diagnostic snapshot is derived from the same copies (including verified
+  // repair read-backs), eliminating a second read of both full offline snapshots.
+  async function loadBestOfflineRotationStateWithDiagnostics(options) {
+    const opts = options && typeof options === 'object' ? options : {};
+    let local = loadCachedRotationState();
+    let durable = await loadDurableRotationState();
+    const selected = selectRotationCandidate(local, durable);
+    if (selected && opts.repair !== false) {
+      const selectedFingerprint = selected.meta.fingerprint;
       const repairMeta = {
         savedAt: Number(selected.meta && selected.meta.savedAt || selected.updatedAt || Date.now()) || Date.now(),
         revision: Number(selected.revision || 0) || 0,
@@ -188,27 +197,31 @@
         source: 'offline-repair',
         fingerprint: selectedFingerprint
       };
-      if (!local || fingerprint(local.payload) !== selectedFingerprint) {
+      if (!local || local.meta.fingerprint !== selectedFingerprint) {
         writeLocal(selected.payload, repairMeta);
         local = loadCachedRotationState();
       }
-      if (!durable || fingerprint(durable.payload) !== selectedFingerprint) {
+      if (!durable || durable.meta.fingerprint !== selectedFingerprint) {
         if (await persistDurableRotationState(selected.payload, repairMeta)) durable = await loadDurableRotationState();
       }
     }
-    return selected;
+    return { selected, diagnostics: describeRotationCopies(local, durable) };
+  }
+
+  async function loadBestOfflineRotationState(options) {
+    return (await loadBestOfflineRotationStateWithDiagnostics(options)).selected;
   }
 
   async function persistRotationOfflineSnapshot(rotation, metadata) {
     if (!validRotation(rotation)) return { ok: false, copies: 0, local: false, durable: false, reason: 'invalid-payload' };
-    const meta = normalizeMeta(metadata, Date.now(), rotation);
     const expected = fingerprint(rotation);
+    const meta = normalizeMeta(Object.assign({ fingerprint: expected }, metadata), Date.now(), rotation);
     const localStored = writeLocal(rotation, meta);
     const local = localStored ? loadCachedRotationState() : null;
-    const localOk = !!(local && fingerprint(local.payload) === expected);
+    const localOk = !!(local && local.meta.fingerprint === expected);
     const durableStored = await persistDurableRotationState(rotation, meta);
     const durable = durableStored ? await loadDurableRotationState() : null;
-    const durableOk = !!(durable && fingerprint(durable.payload) === expected);
+    const durableOk = !!(durable && durable.meta.fingerprint === expected);
     const copies = Number(localOk) + Number(durableOk);
     return {
       ok: copies > 0,
@@ -221,16 +234,10 @@
     };
   }
 
-  async function getRotationOfflineDiagnostics() {
-    const local = loadCachedRotationState();
-    const durable = await loadDurableRotationState();
-    const candidates = [local, durable].filter(item => item && item.payload);
-    let selected = candidates[0] || null;
-    for (let i = 1; i < candidates.length; i += 1) {
-      if (compareCandidates(candidates[i], selected) > 0) selected = candidates[i];
-    }
-    const localFingerprint = local ? fingerprint(local.payload) : '';
-    const durableFingerprint = durable ? fingerprint(durable.payload) : '';
+  function describeRotationCopies(local, durable) {
+    const selected = selectRotationCandidate(local, durable);
+    const localFingerprint = local ? local.meta.fingerprint : '';
+    const durableFingerprint = durable ? durable.meta.fingerprint : '';
     return {
       ok: true,
       offlineReady: !!selected,
@@ -255,10 +262,17 @@
     };
   }
 
+  async function getRotationOfflineDiagnostics() {
+    const local = loadCachedRotationState();
+    const durable = await loadDurableRotationState();
+    return describeRotationCopies(local, durable);
+  }
+
   const api = Object.freeze({
     loadCachedRotationState,
     loadDurableRotationState,
     loadBestOfflineRotationState,
+    loadBestOfflineRotationStateWithDiagnostics,
     persistDurableRotationState,
     persistRotationOfflineSnapshot,
     getRotationOfflineDiagnostics,
@@ -288,3 +302,4 @@
     }
   } catch (_) {}
 })(typeof window !== 'undefined' ? window : globalThis);
+

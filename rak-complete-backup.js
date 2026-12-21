@@ -795,24 +795,53 @@
     return Object.keys(publicData).length;
   }
 
+  // RAK_2061_STORAGE_INDEX: object names are not filesystem paths. The old
+  // safePart conversion could overwrite a different object or create dot paths.
+  // Stable numbered ZIP entries keep original bucket/name in a reversible index.
+  function storageArchivePath(index) {
+    return 'supabase/storage-files/' + String(index + 1).padStart(8, '0') + '.bin';
+  }
+
+  function buildStorageObjectPlan(objects) {
+    const seen = new Set();
+    return objects.map((object, index) => {
+      const bucket = object && object.bucket_id;
+      const name = object && object.name;
+      if (typeof bucket !== 'string' || !bucket || bucket.includes('/') || bucket === '.' || bucket === '..'
+        || typeof name !== 'string' || name.split('/').some(part => !part || part === '.' || part === '..')) {
+        throw new Error('Storage metadata obsahují neplatnou cestu objektu. Záloha zastavena.');
+      }
+      const identity = JSON.stringify([bucket, name]);
+      if (seen.has(identity)) throw new Error('Storage metadata obsahují duplicitní objekt. Záloha zastavena.');
+      seen.add(identity);
+      return { bucket_id: bucket, name, path: storageArchivePath(index), expectedSize: object.metadata?.size };
+    });
+  }
+
   async function addStorageObjectBytes(zip, snapshot, token, progress) {
     const cfg = window.SUPABASE_CONFIG || {};
     const base = String(cfg.url || '').replace(/\/$/, '');
     const key = String(cfg.publishableKey || '');
     const objects = snapshot && snapshot.data && snapshot.data.storage && Array.isArray(snapshot.data.storage.objects) ? snapshot.data.storage.objects : [];
-    let done = 0;
-    for (const object of objects) {
-      const bucket = String(object && object.bucket_id || '');
-      const name = String(object && object.name || '');
-      if (!bucket || !name) throw new Error('Storage metadata obsahují neúplný objekt.');
-      const url = base + '/storage/v1/object/authenticated/' + encodeURIComponent(bucket) + '/' + encodePath(name);
+    const plan = buildStorageObjectPlan(objects);
+    const files = [];
+    for (const item of plan) {
+      const url = base + '/storage/v1/object/authenticated/' + encodeURIComponent(item.bucket_id) + '/' + encodePath(item.name);
       const response = await fetch(url, { cache: 'no-store', headers: { apikey: key, Authorization: 'Bearer ' + token } });
-      if (!response.ok) throw new Error('Úplná záloha se zastavila: Storage objekt ' + bucket + '/' + name + ' nelze stáhnout (HTTP ' + response.status + ').');
-      zip.file('supabase/storage-files/' + safePart(bucket) + '/' + name.split('/').map(safePart).join('/'), await response.arrayBuffer(), { binary: true });
-      done += 1;
-      progress('Supabase Storage: ' + done + '/' + objects.length);
+      if (!response.ok) throw new Error('Úplná záloha se zastavila: Storage objekt nelze stáhnout (HTTP ' + response.status + ').');
+      const bytes = await response.arrayBuffer();
+      if (item.expectedSize != null && (!Number.isSafeInteger(Number(item.expectedSize)) || Number(item.expectedSize) !== bytes.byteLength)) {
+        throw new Error('Úplná záloha se zastavila: velikost Storage objektu neodpovídá metadatům.');
+      }
+      if (typeof window.crypto?.subtle?.digest !== 'function') throw new Error('Kontrola SHA-256 Storage není v tomto prohlížeči dostupná.');
+      const hash = new Uint8Array(await window.crypto.subtle.digest('SHA-256', bytes));
+      const sha256 = Array.from(hash, b => b.toString(16).padStart(2, '0')).join('');
+      zip.file(item.path, bytes, { binary: true });
+      files.push({ bucket_id: item.bucket_id, name: item.name, path: item.path, bytes: bytes.byteLength, sha256 });
+      progress('Supabase Storage: ' + files.length + '/' + plan.length);
     }
-    return objects.length;
+    addJson(zip, 'supabase/storage/file-index.json', { format: 'rak-storage-file-index-v1', files });
+    return files.length;
   }
 
   function buildRestoreReadme(snapshot, metrics) {
@@ -834,8 +863,8 @@
       'supabase/data/private/  soukromá metadata importů rotace pro obnovu',
       'supabase/auth/         sanitizovaný přehled Auth uživatelů/identit',
       'supabase/schema/       struktura DB, RLS policies, RPC, grants, triggery, indexy...',
-      'supabase/storage/      metadata Storage',
-      'supabase/storage-files/ fyzické Storage soubory, pokud existovaly',
+      'supabase/storage/      metadata Storage a file-index.json s původními názvy, velikostí a SHA-256',
+      'supabase/storage-files/ číslované fyzické Storage soubory (mapování ve file-index.json)',
       'backup-manifest.json   souhrn a kontrolní počty',
       '',
       'OBNOVA – DOPORUČENÉ POŘADÍ',
@@ -850,9 +879,9 @@
       '7. rak_admin_devices z historického JSON NEIMPORTUJ jako aktivní zařízení. Staré záznamy zařízení/relací nepovažuj za platné přihlášení; novou Auth session a nové zařízení musí každý admin zaregistrovat znovu.',
       '8. Obnov soukromá metadata importů ze supabase/data/private/rak_rotation_import_metadata_v1.json a ověř rotation_key/month_key. Soukromé lookup budgety a jejich salt obnov přes migrace/nové výchozí hodnoty, ne přes stará provozní tajemství.',
       '9. Tabulka rak_admin_secrets ani Auth hesla nejsou v ZIP: bezpečně znovu nastav potřebná administrátorská tajemství. private.rak_employee_auth_links není součástí exportu; případné nenulové odkazy vyžadují zvláštní kontrolu (zaměstnanci RaK zůstávají pouze u OS čísla).',
-      '10. Pokud existují soubory ve supabase/storage-files/, vytvoř odpovídající buckety a nahraj odpovídající fyzické soubory. Samotná metadata nestačí.',
+      '10. Vytvoř buckety podle metadat. Pro každý záznam v supabase/storage/file-index.json ověř bytes a SHA-256 souboru path a nahraj jej do původního bucket_id pod původním name. Číslované názvy ZIPu nejsou názvy objektů ve Storage. Samotná metadata nestačí.',
       '11. Znovu nastav Supabase/Vercel tajné klíče, konfiguraci a environment proměnné mimo ZIP.',
-      '12. Ověř počet a obsah všech 19 exportovaných tabulek, počty soukromých importů podle manifestu, cizí klíče, role owner/admin/deputy a přihlášení z nových zařízení. Teprve pak nasaď aplikaci a proveď critical runtime + security smoke.',
+      '12. Ověř počet a obsah všech exportovaných tabulek podle manifestu, počty soukromých importů, cizí klíče, role owner/admin/deputy a přihlášení z nových zařízení. Teprve pak nasaď aplikaci a proveď critical runtime + security smoke.',
       '13. SQL shadow test v původní databázi není nezávislá obnova; až úspěšné obnovení do odděleného projektu s Auth/Storage, migracemi a role testy uzavírá disaster recovery.',
       '',
       'ZÁMĚRNĚ NEZAHRNUTO',
@@ -921,6 +950,7 @@
       supabaseProjectRef: String((window.SUPABASE_CONFIG && window.SUPABASE_CONFIG.url) || '').replace(/^https?:\/\//, '').split('.')[0],
       metrics,
       sensitiveExclusions: snapshot.sensitive_exclusions || [],
+      storageFileIndex: 'supabase/storage/file-index.json',
       restoreReadme: 'README-OBNOVA.txt'
     };
     addJson(zip, 'backup-manifest.json', manifest);
@@ -963,3 +993,4 @@
     });
   }, true);
 })();
+

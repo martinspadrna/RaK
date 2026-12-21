@@ -5,7 +5,7 @@ const read=file=>fs.readFileSync(new URL('../'+file,import.meta.url),'utf8');
 export function rotationAmendFixtureSource(){
  let core=read('core.js');
  for(const name of ['appRotation','app'])core=core.replace(extractNamedDeclaration(core,name),'');
- return [core,...['brusy.js','admin-machine-settings.js','admin-rotation-overtime.js','admin-rotation-generator.js','admin-rotation-generator-wizard.js','admin-rotation-editor.js','admin-rotation.js'].map(read)].join('\n');
+ return [core,...['rotation-name-index.js','brusy.js','admin-machine-settings.js','admin-rotation-overtime.js','admin-rotation-generator.js','admin-rotation-generator-wizard.js','admin-rotation-editor.js','admin-rotation.js'].map(read)].join('\n');
 }
 export function rotationAmendFixture(){
  const storage=new Map();
@@ -25,3 +25,4 @@ export const sampleMonthSource=`(()=>{
  soft:{machines:SOFT_MACHINE_HEADERS.slice(),title:'Rotace měkota',rows:dates.map((date,i)=>({date,cells:names.slice(i%10).concat(names.slice(0,i%10)).slice(5)}))},notes:[{date:'2.10. R',person:'Pech',code:'D',shift:'R',text:'Pech D'}],pressRotationOverrides:{'2.10. R':'nosplit'}};
  return normalizeMonthForImport(month,month);
 })()`;
+

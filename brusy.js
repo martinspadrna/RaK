@@ -231,73 +231,7 @@ function normalizeNoteEntry(note) {
 }
 
 
-// RAK_ROTATION_NAMES_ACTIVE_ROSTER_17007
-function buildNameIndex(rotation) {
-  const map = new Map();
-  const knownNames = getKnownStatNames();
-  knownNames.forEach((name) => { if (name) map.set(name, []); });
-  Object.entries(rotation.months || {}).forEach(([monthKey, month]) => {
-    ["hard", "soft"].forEach(section => {
-      const sec = month[section];
-      if (!sec || !sec.rows) return;
-      sec.rows.forEach(row => {
-        const parsed = parseDateToken(row.date);
-        if (!parsed) return;
-        (row.cells || []).forEach((cell, idx) => {
-          const name = (cell || "").trim();
-          if (!name || !knownNames.has(name)) return;
-          if (!map.has(name)) map.set(name, []);
-          const machine = (sec.machines && sec.machines[idx]) ? sec.machines[idx] : "";
-          map.get(name).push({
-            monthKey,
-            section,
-            date: row.date,
-            dateLabel: cleanDateLabel(row.date, parsed.shift),
-            shift: parsed.shift,
-            machine,
-            sortDate: makeSortDateFromMonthKey(monthKey, parsed.day, parsed.month)
-          });
-        });
-      });
-    });
-
-    (month.notes || []).forEach(note => {
-      const n = normalizeNoteEntry(note);
-      if (!n.isAbsence || !n.people || !n.people.length) return;
-      const parsed = parseDateToken(n.date);
-      const shift = n.shift || (parsed ? parsed.shift : "");
-      n.people.forEach(personName => {
-        const name = String(personName || "").trim();
-        if (!name || !knownNames.has(name)) return;
-        if (!map.has(name)) map.set(name, []);
-        map.get(name).push({
-          monthKey,
-          section: "notes",
-          date: n.date,
-          dateLabel: cleanDateLabel(n.date, shift),
-          shift,
-          machine: n.label || "Dovolená",
-          absence: true,
-          sortDate: parsed ? makeSortDateFromMonthKey(monthKey, parsed.day, parsed.month) : makeSortDateFromMonthKey(monthKey, 1)
-        });
-      });
-    });
-  });
-  const result = {};
-  [...map.keys()].sort((a, b) => a.localeCompare(b, "cs")).forEach(name => {
-    result[name] = map.get(name).sort((a, b) => a.sortDate.localeCompare(b.sortDate));
-  });
-  return result;
-}
-
-function getKnownStatNames() {
-  try {
-    if (typeof getActiveWorkerNames === 'function') return getActiveWorkerNames();
-  } catch (err) {}
-  return KNOWN_STAT_NAMES;
-}
-
-
+// Rotation name indexes live exclusively in rotation-name-index.js.
 
 function formatAbsenceNoteLine(note) {
   const n = normalizeNoteEntry(note);
@@ -318,4 +252,4 @@ window.sanitizeAbsencePersonName = sanitizeAbsencePersonName;
 window.absenceLabelFromCode = absenceLabelFromCode;
 window.absenceReasonShortCode = absenceReasonShortCode;
 window.splitAbsencePeople = splitAbsencePeople;
-window.getKnownStatNames = getKnownStatNames;
+

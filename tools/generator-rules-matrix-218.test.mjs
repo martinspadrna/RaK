@@ -12,7 +12,28 @@ function initialMonths(){
  const source=fs.readFileSync(new URL('../data.js',import.meta.url),'utf8');
  const match=source.match(/^const initialRotationData = (\{.*\});$/m);
  assert(match,'initial rotation JSON');
- return JSON.parse(match[1]).months;
+ const months=JSON.parse(match[1]).months;
+ // Generate deterministic synthetic history only in the test. The public seed
+ // deliberately has no personnel assignments / absence notes.
+ const crew=names.filter(name=>skillMap[name].includes('TBK'));
+ const core=names.filter(name=>!skillMap[name].includes('TBK'));
+ let step=0;
+ for(const month of Object.values(months)){
+  assert.equal(month.hard.rows.length,month.soft.rows.length);
+  for(let i=0;i<month.hard.rows.length;i++,step++){
+   const ordered=crew.slice(step%crew.length).concat(crew.slice(0,step%crew.length));
+   // The MO trio also rotates through qualified TO machines: one member
+   // per shift, in blocks of three, never onto the restricted TBK positions.
+   const coreOnHard=core[step%core.length];
+   const coreSlot=[0,2,3][Math.floor(step/core.length)%3];
+   const hard=ordered.slice(0,4);hard.splice(coreSlot,0,coreOnHard);
+   const soft=ordered.slice(4).concat(core.filter(person=>person!==coreOnHard));
+   month.hard.rows[i].cells=hard;
+   month.soft.rows[i].cells=soft;
+  }
+  month.notes=[];
+ }
+ return months;
 }
 
 function rosterRow(){
@@ -130,6 +151,20 @@ test('one inactive worker plus two absences uses the seven-person 4 TO + 3 MO la
  assert.deepEqual(errors,[]);
 });
 
+test('four actual absences leave TPKW02 empty, with 4 TO + 2 MO and no duplication',()=>{
+ const f=setup(),key='11/26';
+ const prepared=prepareMonth(f.context.app.rotation.months[key],rowIdx=>rowIdx===0?4:0);
+ f.context.prepared=prepared;
+ const result=clone(f.evaluate("adminGenerateRotationMonthDraft('11/26',prepared,{ignoreDom:true,persistPending:false}).normalized"));
+ const hard=result.hard.rows[0].cells,soft=result.soft.rows[0].cells;
+ assert.equal(hard.filter(Boolean).length,4);assert.equal(hard[3],'');
+ assert.equal(soft.filter(Boolean).length,2);
+ assert.equal(soft[0],'');assert.equal(soft[2],'');assert.equal(soft[3],'');
+ assert.equal(new Set(hard.concat(soft).filter(Boolean)).size,6);
+ const unavailable=new Set(prepared.notes.filter(note=>note.date===prepared.hard.rows[0].date).map(note=>note.person));
+ assert(hard.concat(soft).filter(Boolean).every(name=>!unavailable.has(name)));
+});
+
 test('staffing uses active people per day, including reactivation and changing absences',()=>{
  const f=setup();
  const crew=names.filter(name=>!['Synek','Třasák','Střížek','Špadrna'].includes(name));
@@ -151,12 +186,13 @@ test('staffing uses active people per day, including reactivation and changing a
    catch(error) { throw new Error('active '+activeCount+', absent '+absentCount+': '+String(error&&error.message||error),{cause:error}); }
    const day=actual.hard.rows[0].cells.concat(actual.soft.rows[0].cells).filter(Boolean);
    const availableCount=activeCount-absentCount;
-   const expectedHard=availableCount===7?4:Math.min(5,availableCount);
+   const expectedHard=[6,7].includes(availableCount)?4:Math.min(5,availableCount);
    assert.equal(new Set(day).size,day.length,'no duplicates at '+activeCount+'/'+absentCount);
    assert.equal(day.length,availableCount,'all available people at '+activeCount+'/'+absentCount);
    assert(day.every(name=>active.has(name)&&!unavailable.includes(name)),'no absent or inactive workers');
    assert.equal(actual.hard.rows[0].cells.filter(Boolean).length,expectedHard,'TO from availability '+availableCount);
    assert.equal(actual.soft.rows[0].cells.filter(Boolean).length,availableCount-expectedHard,'MO from availability '+availableCount);
+   if(availableCount===6) assert.equal(actual.hard.rows[0].cells[3],'','TPKW02 remains empty with six available workers');
    if(activeCount===7 && !absentCount) {
     const coreTO=actual.hard.rows.flatMap(row=>row.cells).filter(name=>core.includes(name));
     assert(coreTO.length>=3,'seven-person shifts must continue MO trio through operating TO presses');
@@ -325,3 +361,5 @@ test('amending from mid-month freezes history and carries real machine/MO counte
  const errors=clone(f.evaluate("adminRotationValidateMonthRules(generated,'11/26',{source:'generator'}).issues.filter(issue=>issue.severity==='error')"));
  assert.deepEqual(errors,[],JSON.stringify(errors));
 });
+
+

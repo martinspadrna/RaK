@@ -18,10 +18,10 @@ const fixture={
 function textRenderer(){
  return runNamedDeclarations({
   modules:[{source:read('rak-shift-report.js'),names:[
-   'reportLineIndex','formatShiftReportText','sortReportRowsByIndexColor','reportText'
+   'normalizeReportTeam','reportTeam','reportLineIndex','formatShiftReportText','sortReportRowsByIndexColor','reportText'
   ]}],
   globals:{REPORT_SEPARATOR:'__________',INDEX_ORDER:{AG:0,AE:0,AF:1,AD:1,AH:2},
-   getRakActiveAccountShiftTeam:()=> 'D'},
+   rakUserProfileGet:()=>({accountNumber:'test-d',shiftTeam:'D'})},
   exports:{render:'reportText'}
  }).api.render;
 }
@@ -37,6 +37,7 @@ function pngRows(source){
 test('1.7.72 formatting and verified successors use canonical release metadata and TEST Supabase',()=>{assertCurrentReleaseIdentity(read,'1.7.72');});
 test('preview and copied report use quantity-index rows with plain grand totals',()=>{
  const text=normalize(textRenderer()(fixture));
+ assert(text.includes('Směna D · Noční'),'verified team and shift heading');
  for(const line of ['1 184 AF','32 AG','Celkově 1 216 ks','1 201 AD',
   '256 AD','320 AD volné','Celkově 576 ks','625 AD'])assert(text.includes(line),'missing '+line);
  for(const removed of ['Celkově 1 184 AF, 32 AG (1 216 ks)','AD 1 201 ks',

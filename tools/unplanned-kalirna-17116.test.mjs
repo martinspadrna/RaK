@@ -21,7 +21,7 @@ function functionBlock(source, name, nextName) {
 }
 
 test('Kalírna joins absences only in generator availability, not in absence data', () => {
-  const source = functionBlock(rotation,'adminRotationNamesForAbsenceDate','adminRotationUnavailableNamesForDate')
+  const source = functionBlock(rotation,'adminRotationShiftCode','adminRotationUnavailableNamesForDate')
     + '\n' + functionBlock(rotation,'adminRotationUnavailableNamesForDate','adminRotationGetPressRotationOverride');
   const context = vm.createContext({
     Set, Array, String,
@@ -127,3 +127,4 @@ test('server allows selected-day reflow for Kalírna but blocks everything else'
   assert(!/grant execute[\s\S]{0,220}\bto\s+anon\b/i.test(migration));
   assert(bridge.includes("client.rpc('rak_admin_apply_unplanned_change_v2'"));
 });
+

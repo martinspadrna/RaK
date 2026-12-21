@@ -1,3 +1,49 @@
+## RaK 2.0.63 (development)
+
+- Kalkulačky: 26 dosavadních dlaždic a přepínačů lze vybrat pomocí Tab a ovládat Enter/Mezerníkem, s viditelným rámečkem pouze při klávesnicovém ovládání.
+- Login: svislý posun jen skutečného obsahu (ne animovaného pozadí); odstranění druhého posuvníku na desktopu. Beze změny přihlašování či výpočtů.
+
+## RaK 2.0.62 (development)
+
+- Čitelnější přihlašovací obrazovka, více místa pro delší stavové hlášky a svislý posun na nízkém displeji. Přihlášení, databáze a práva beze změny.
+- Rozšířená kontrola rozměrů a syntetická UI regrese přihlášení.
+
+## RaK 2.0.61 (development)
+
+- Úplná záloha: Storage soubory mají bezpečné jedinečné ZIP cesty, mapu původních názvů, kontrolu velikosti a SHA-256. Neúplný export se nezpřístupní jako hotová záloha.
+- Zkouška obnovy: pouze izolovaný lokální TEST runner, kontrola úplnosti tabulek a Storage bajtů před obnovením i po něm, citlivé SQL chyby se do CI nevypisují. Pouze TEST, bez změny databáze nebo přihlášení.
+
+## RaK 2.0.60 (development)
+
+- Rychlost: obnova offline rozpisů a kontrola jejich stavu využívají stejná ověřená čtení bez zbytečného opakování. Zachována kontrola revize, integrity a oprava kopie.
+- Synchronizace: po změně rozpisu už se jednotlivé pohledy nepřekreslují dvakrát. Pouze TEST, bez změny databáze nebo přihlášení.
+
+## RaK 2.0.59 (development)
+
+- Generátor: při 6 dostupných pracovnících 4 TO + 2 MO, při 7 nadále 4 TO + 3 MO, TPKW02 chráněně prázdná. Zachován zákaz soustruhu ve vynuceném režimu 2+1; ruční výjimky dosavadním postupem.
+- Nastavený rozdíl 0 se již nezamění za 1, vyrovnání samostatné frézy bere v úvahu pouze kvalifikované pracovníky. Kontrola skutečně vygenerovaného rozpisu po všech výměnách: stejné směny TO/MO, bez duplicitních řádků, správný počet lidí, nedostupnost dle konkrétní směny, chráněná TPKW02; varování s konkrétní sérií brusu.
+- Návrh neukládá rozpis automaticky. Pouze TEST, bez změny přihlášení či databáze.
+
+## RaK 2.0.58 (development)
+
+- Report směny: správný tým A–D, datum začátku směny a nedělní R8/N8; sjednocené označení TBKR07 v textu. Před vypršením se rozepsaná data uloží do obnovitelných lokálních kopií konkrétního účtu. Ruční výmaz vyžaduje potvrzení; při chybě zápisu se automaticky nemažou.
+- Pouze TEST, bez změny přihlášení či databáze.
+
+## RaK 2.0.57 (development)
+
+- Rotace: odstraněn druhý index jmen z modulu kalkulačky brusů; výpomoc na kalírně zůstává viditelná nezávisle na pořadí načítání. Přehled zachovává dočasná jména; osobní rozpisy respektují aktivní soupisku. Starší absence bez data přiřazena ke svému měsíci.
+- Pouze TEST, bez změny databáze nebo generátoru.
+
+## RaK 2.0.56 (development)
+
+- Rotace a kalendář: odstávky se vyhodnocují k reálnému začátku směny včetně N8 a nástupu ve 22:00. Ve stejném dni mohou být zobrazeny dvě směny. Automaticky vytvořené měsíce respektují odstávky a přesčasy; uložené či ručně upravené měsíce nejsou přepisovány. Explicitně prázdné nastavení odstávek již neobnovuje výchozí periodu.
+- Pouze TEST, beze změny přihlášení.
+
+## RaK 2.0.55 (development)
+
+- Zabezpečení (P1, první krok): veřejná výchozí kostra historických směn již neobsahuje jména ani poznámky. Obsazení se nadále načítá z uloženého rozpisu.
+- Bez změn databáze, přihlášení či oprávnění. Pouze TEST.
+
 ## RaK 2.0.54 (development)
 
 - Rotace: přehled směny ukazuje také dočasně zapsané pracovníky mimo evidenci, včetně MO a TO; nezahrnuje je do stálé soupisky ani statistik. Přehled již neskrývá další obsazená místa nad deset jmen.

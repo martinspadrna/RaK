@@ -404,8 +404,9 @@ assert(!appMenuJs.includes('const privacyCard'), 'Běžné Nastavení se nesmí 
 assert(appMenuBugReportJs.includes('function formatBugReportMessage'), 'Bug report formatter musí vlastnit app-menu-bug-report.js');
 assert(appMenuBugReportJs.includes('async function handleBugReportAction'), 'Bug report odeslání musí vlastnit app-menu-bug-report.js');
 assert(!appMenuJs.includes('function formatBugReportMessage'), 'Bug-report implementace se nesmí vrátit do app-menu.js shellu');
-assert(shiftReport.includes("const DRAFT_RETENTION_TEAM = 'D';"), 'Retention Reportu směny musí zůstat navázaná na směnu D');
-assert(shiftReport.includes('function nextShiftReportTeamStartAfter(anchor)'), 'Retention Reportu směny musí vlastnit hlavní report modul');
+assert(!shiftReport.includes("const DRAFT_RETENTION_TEAM"), 'Retention Reportu směny nesmí být pevně svázána se směnou D');
+assert(shiftReport.includes("function archiveDraft(key, saved)"), 'Report musí před expirací zachovat rozepsaná data');
+assert(shiftReport.includes('function nextShiftReportTeamStartAfter(anchor, team)'), 'Retention Reportu směny musí vlastnit hlavní report modul');
 assert(!shiftReport.includes('new MutationObserver'), 'Report směny už nesmí používat DOM observer pro vkládání menu vstupu');
 assert(appPwaConnectivity.includes('function installRakPortraitOnlyPwaMode()'), 'Portrait PWA guard musí vlastnit app-pwa-connectivity.js');
 assert(appPwaConnectivity.includes("const key = 'rak_dev_entry_prompt_reset_build';"), 'Reset starého DEV update promptu musí vlastnit PWA modul');
@@ -552,4 +553,5 @@ assert(stylesAdminRotationEditorCss.includes('RaK v1.5.80 – vlastní dialog pr
 assert(stylesAdminRotationEditorCss.includes('.adminRotationRuleOverrideSave') && stylesAdminRotationEditorCss.includes('.adminRotationRuleOverrideClose'), 'v1.5.80 chybí styly obou dialogových tlačítek');
 
 console.log('[critical-runtime-smoke] OK navigation+rotation+food baseline locked; stable qr.js boot; extended diagnostics idle; version sync ' + packageJson.version + '; Games removed; XLSX+JSZip+Supabase lazy; DOM security eager');
+
 

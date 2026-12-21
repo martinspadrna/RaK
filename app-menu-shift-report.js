@@ -10,14 +10,16 @@ function appMenuShiftReportDraftKey() {
   try {
     const profile = typeof window.rakUserProfileGet === 'function' ? window.rakUserProfileGet() : null;
     account = String(profile && profile.accountNumber || '').trim();
-    if (!account && window.app && window.app.gamesProfile) account = String(window.app.gamesProfile.activeAccountId || '').trim();
+    if (!account && typeof app === 'object' && app) account = String(app.activeAccountId || app.gamesProfile?.activeAccountId || '').trim();
   } catch (err) {}
-  return RAK_SHIFT_REPORT_DRAFT_PREFIX + ':' + (account || 'local');
+  return account ? RAK_SHIFT_REPORT_DRAFT_PREFIX + ':' + account : '';
 }
 
 function appMenuReadShiftReportMoFreeValues() {
   try {
-    const saved = JSON.parse(localStorage.getItem(appMenuShiftReportDraftKey()) || 'null');
+    const key = appMenuShiftReportDraftKey();
+    if (!key) return [];
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
     const rows = saved && saved.draft && saved.draft.production && Array.isArray(saved.draft.production.mo)
       ? saved.draft.production.mo
       : [];
@@ -121,3 +123,4 @@ if (!window.__rakAppMenuShiftReportBound) {
 }
 window.appMenuOpenShiftReport = appMenuOpenShiftReport;
 window.appMenuEnsureShiftReportMoFreeInputs = appMenuEnsureShiftReportMoFreeInputs;
+
