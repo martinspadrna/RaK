@@ -13,9 +13,11 @@
     const s = document.createElement('style');
     s.id = STYLE_ID;
     s.textContent = `
-      #${OVERLAY_ID}.rakSplash{position:fixed;inset:0;z-index:10000;display:grid;place-items:safe center;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;isolation:isolate;background:#030707;color:#eefcf1;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+      #${OVERLAY_ID}.rakSplash{position:fixed;inset:0;z-index:10000;display:block;overflow:hidden;isolation:isolate;background:#030707;color:#eefcf1;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
       #${OVERLAY_ID}.rakSplash:before{content:"";position:absolute;z-index:0;inset:-20%;background:radial-gradient(circle at 50% 36%,rgba(124,255,124,.105),transparent 25%),radial-gradient(circle at 50% 60%,rgba(124,255,124,.035),transparent 45%);pointer-events:none}
       .rakSplashNoise{position:absolute;z-index:0;inset:0;opacity:.035;background-image:linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(to bottom,transparent,#000 20%,#000 80%,transparent)}
+      html:has(#${OVERLAY_ID}.rakSplash){overflow:hidden}
+      .rakSplashScroll{position:relative;z-index:3;width:100%;height:100%;display:grid;place-items:safe center;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
       .rakSplashContent{position:relative;z-index:3;width:min(390px,calc(100vw - 36px));display:flex;flex-direction:column;align-items:center;text-align:center;gap:22px;padding:24px 0}
       .rakSplashBrand{position:relative;width:min(72vw,285px);aspect-ratio:1;display:grid;place-items:center;animation:rakFloat 4.5s ease-in-out infinite}
       .rakSplashBrand:before{content:"";position:absolute;width:72%;height:42%;border-radius:50%;background:rgba(124,255,124,.10);filter:blur(38px);animation:rakAura 3s ease-in-out infinite}
@@ -38,7 +40,7 @@
       .rakSplashPageHalf.left{left:0;background:radial-gradient(circle at 100% 36%,rgba(124,255,124,.10),transparent 36%),#030707}.rakSplashPageHalf.right{right:0;background:radial-gradient(circle at 0 36%,rgba(124,255,124,.10),transparent 36%),#030707}
       .rakSplashCut{position:absolute;z-index:4;left:50%;top:50%;height:0;width:3px;opacity:0;pointer-events:none;transform:translate(-50%,-50%);border-radius:999px;background:#dffff0;box-shadow:0 0 12px #7cff7c,0 0 45px rgba(95,255,196,.95)}
       #${OVERLAY_ID}.pageSplit{background:transparent}#${OVERLAY_ID}.pageSplit:before,#${OVERLAY_ID}.pageSplit .rakSplashNoise{opacity:0}#${OVERLAY_ID}.pageSplit .rakSplashContent{animation:rakContentCutAway .26s ease forwards}#${OVERLAY_ID}.pageSplit .rakSplashPageHalf{opacity:1}#${OVERLAY_ID}.pageSplit .rakSplashPageHalf.left{animation:rakPageSplitLeft .76s cubic-bezier(.15,.8,.2,1) forwards}#${OVERLAY_ID}.pageSplit .rakSplashPageHalf.right{animation:rakPageSplitRight .76s cubic-bezier(.15,.8,.2,1) forwards}#${OVERLAY_ID}.pageSplit .rakSplashCut{animation:rakPageCut .48s ease-out forwards}
-      .rakSplashPanel{width:100%;box-sizing:border-box;padding:25px 23px 21px;border:1px solid rgba(124,255,124,.17);border-radius:26px;background:linear-gradient(145deg,rgba(15,27,24,.94),rgba(6,13,13,.97));box-shadow:0 30px 90px rgba(0,0,0,.52),inset 0 1px rgba(255,255,255,.045);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:rakPanelIn .55s .08s both}
+      .rakSplashPanel{width:100%;box-sizing:border-box;overflow:hidden;padding:25px 23px 21px;border:1px solid rgba(124,255,124,.17);border-radius:26px;background:linear-gradient(145deg,rgba(15,27,24,.94),rgba(6,13,13,.97));box-shadow:0 30px 90px rgba(0,0,0,.52),inset 0 1px rgba(255,255,255,.045);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:rakPanelIn .55s .08s both}
       .rakSplashPanel.error{animation:rakPanelReject .48s cubic-bezier(.36,.07,.19,.97)}
       .rakSplashHeading{margin:0;font-size:26px;line-height:1.1;letter-spacing:-.035em;font-weight:800}
       .rakSplashHint{margin:7px 0 20px;font-size:13px;line-height:1.45;color:rgba(238,252,241,.58)}
@@ -123,10 +125,10 @@
   function build() {
     const old=document.getElementById(OVERLAY_ID); if(old)old.remove();
     const overlay=document.createElement('div'); overlay.id=OVERLAY_ID; overlay.className='rakSplash'; overlay.setAttribute('role','dialog'); overlay.setAttribute('aria-modal','true');
-    overlay.innerHTML=`<div class="rakSplashPageHalf left"></div><div class="rakSplashPageHalf right"></div><div class="rakSplashCut"></div><div class="rakSplashNoise"></div><div class="rakSplashContent">
+    overlay.innerHTML=`<div class="rakSplashPageHalf left"></div><div class="rakSplashPageHalf right"></div><div class="rakSplashCut"></div><div class="rakSplashNoise"></div><div class="rakSplashScroll"><div class="rakSplashContent">
       <div class="rakSplashBrand" id="rakSplashBrand" aria-hidden="true"><div class="rakSplashMascot"><img class="rakSplashMascotFrame idle" src="${MASCOT_IDLE}" alt=""><img class="rakSplashMascotFrame step" src="${MASCOT_STEP}" alt=""><img class="rakSplashMascotFrame tap" src="${MASCOT_TAP}" alt=""></div></div>
       <div class="rakSplashPanel" id="rakSplashPanel"><div class="rakSplashEyebrow">RaK</div><p class="rakSplashHint">Přihlásíš se zadáním posledních 4 číslic osobního čísla.</p><input class="rakSplashInput" id="rakUserLoginAccountNumber" inputmode="numeric" autocomplete="off" maxlength="4" minlength="4" placeholder="Osobní číslo" aria-label="Poslední 4 číslice osobního čísla"><div class="rakSplashStatus" id="rakUserLoginStatus" aria-live="polite"></div><button class="rakSplashButton" id="rakUserLoginSubmit" type="button"><span>Přihlásit</span></button><div class="rakSplashFoot">Číslo slouží pouze k nalezení tvého účtu v RaK.</div></div>
-    </div>`;
+    </div></div>`;
     document.body.appendChild(overlay);
     const input=overlay.querySelector('#rakUserLoginAccountNumber'), button=overlay.querySelector('#rakUserLoginSubmit'), brand=overlay.querySelector('#rakSplashBrand');
     input?.addEventListener('input',()=>{input.value=input.value.replace(/\D/g,'').slice(0,4);brand?.classList.toggle('ready',input.value.length===4)}); input?.addEventListener('focus',()=>brand?.classList.add('listening')); input?.addEventListener('blur',()=>brand?.classList.remove('listening')); input?.addEventListener('keydown',e=>{if(e.key==='Enter')button?.click()}); button?.addEventListener('click',submit); setTimeout(()=>input?.focus(),120); return overlay;

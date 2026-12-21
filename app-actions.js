@@ -5,6 +5,14 @@ function installDelegatedAppActions() {
   if (window.__rotaceDelegatedAppActionsBound) return;
   window.__rotaceDelegatedAppActionsBound = true;
 
+  // These existing div controls already have delegated Enter/Space actions.
+  // Make them reachable without altering native buttons or hidden panels.
+  if (typeof document.querySelectorAll === 'function') document.querySelectorAll('#kalkulacky .calcTile[data-action],#soustruhy .bbtn[data-action],#brusy .bbtn[data-action]').forEach(el => {
+    if (el.tagName !== 'DIV') return;
+    el.setAttribute('role','button');
+    el.tabIndex = 0;
+  });
+
   const clickActions = {
     'show-food-kantyna': () => showFoodSchedule('kantyna'),
     'show-food-jidelna': () => showFoodSchedule('jidelna'),

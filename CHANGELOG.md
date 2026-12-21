@@ -1,3 +1,8 @@
+## RaK 2.0.63 (development)
+
+- Kalkulačky: 26 dosavadních dlaždic a přepínačů lze vybrat pomocí Tab a ovládat Enter/Mezerníkem, s viditelným rámečkem pouze při klávesnicovém ovládání.
+- Login: svislý posun jen skutečného obsahu (ne animovaného pozadí); odstranění druhého posuvníku na desktopu. Beze změny přihlašování či výpočtů.
+
 ## RaK 2.0.62 (development)
 
 - Čitelnější přihlašovací obrazovka, více místa pro delší stavové hlášky a svislý posun na nízkém displeji. Přihlášení, databáze a práva beze změny.
