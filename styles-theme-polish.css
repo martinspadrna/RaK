@@ -325,3 +325,26 @@ body.lowEndDevice :is(.dashboardShell,.dashboardCard,.tile,.card,.appMenuCard,.a
   box-shadow:inset 0 0 0 1px rgba(255,154,154,.42) !important;
   font-weight:950 !important;
 }
+
+/* RaK 2.0.64 – common visual tokens; user-selected palette remains intact. */
+:root{
+  --rak-modern-accent:var(--rakThemeAccentStrong,#a8ff75);
+  --rak-modern-text:#effaf6; --rak-modern-muted:#b8cbc4;
+  --rak-modern-surface:color-mix(in srgb,#14221f 87%,var(--rak-modern-accent) 13%);
+  --rak-modern-icon-bg:color-mix(in srgb,#14221f 82%,var(--rak-modern-accent) 18%);
+  --rak-modern-border:color-mix(in srgb,#53675f 73%,var(--rak-modern-accent) 27%);
+  --rak-modern-hero:color-mix(in srgb,#0b352c 75%,var(--rak-modern-accent) 25%);
+  --rak-modern-hero-end:#142e29;
+  --rak-modern-hero-border:color-mix(in srgb,var(--rak-modern-accent) 55%,#286b56);
+}
+html[data-rak-theme="obsidian"]{
+  --rak-modern-accent:#a8ff75; --rak-modern-surface:#182925; --rak-modern-icon-bg:#263c34;
+  --rak-modern-border:#38564a; --rak-modern-hero:#175744; --rak-modern-hero-end:#17352f;
+  --rak-modern-hero-border:#4c9773;
+}
+html[data-rak-background="obsidian"]{
+  --rakBgBase:#101b18!important;
+  --rakAppBackground:radial-gradient(ellipse at 50% 0%,#263d34 0%,#101b18 60%,#0d1513 100%)!important;
+  --rakAppBackgroundLite:linear-gradient(170deg,#1d3029,#101b18)!important;
+  --rakAppBackgroundOverlay:linear-gradient(180deg,rgba(168,255,117,.035),transparent 40%)!important;
+}

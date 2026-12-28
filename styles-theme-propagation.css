@@ -156,3 +156,54 @@ body.ladaMode #home.page.active > .dashboardShell::after{
   color:#ffe55d !important;
   font-weight:800 !important;
 }
+
+/* RaK 2.0.64 – shared surfaces for Rotation, Calculators, More and their
+   settings/report dialogs. Do not recolor table cells, shift/index badges,
+   selected controls, danger buttons or report/export content. */
+html body :is(.page.active,.appMenuSheet) :is(.calcTile,.appMenuGrid > .appMenuAction:is([data-menu-action="settings"],[data-menu-action="about"],[data-menu-action="contact"],[data-menu-action="bug-report"],[data-rak-preboot-menu-view]),.appMenuCard,.appMenuSubSection,.calcPanel,.calcResultCard,.calcInfoCard,.brusDetails,.rotaceMonthPicker,.personCard){
+  border-color:var(--rak-modern-border)!important;
+  border-radius:15px!important;
+  background:var(--rak-modern-surface)!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important; -webkit-backdrop-filter:none!important;
+}
+html body .page.active :is(.headerBar h3,.sectionTitle,.calcHeaderTitleOneLine,.appMenuCardTitle,.appMenuSubTitle,.rotacePersonTitle,.rotaceMonthTitle){
+  color:var(--rak-modern-text)!important; font-weight:800!important; letter-spacing:-.025em;
+}
+html body .page.active :is(.calcTileText,.appMenuGrid > .appMenuAction:is([data-menu-action="settings"],[data-menu-action="about"],[data-menu-action="contact"],[data-menu-action="bug-report"],[data-rak-preboot-menu-view]),.calcResultMain,.appMenuCardTitle){
+  color:var(--rak-modern-text)!important;
+}
+html body .page.active :is(.calcTileIcon,.appMenuThemeSummaryChevron){color:var(--rak-modern-accent)!important;}
+html body .page.active :is(.calcTile,.appMenuAction,.rotaceMonthPicker > summary,[data-rak-open-calendar]):focus-visible,
+html body nav.bottomNav button:focus-visible{
+  outline:2px solid var(--rak-modern-accent)!important; outline-offset:2px!important;
+}
+html body :is(.foodScheduleModal,.personScheduleModal,.calendarModal,.qrModal,.appMenuSheet){
+  border-color:var(--rak-modern-border)!important;
+  background:var(--rak-modern-surface)!important; box-shadow:0 18px 48px rgba(0,0,0,.24)!important;
+}
+
+/* RaK 2.0.64 – active filled tab, original art and labels, three/four roles. */
+html body nav.bottomNav{
+  background:var(--rak-modern-surface)!important; border-color:var(--rak-modern-border)!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.24)!important; backdrop-filter:none!important; -webkit-backdrop-filter:none!important;
+}
+html body nav.bottomNav #bottomNavScroll.bottomNavScroll{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px!important;}
+html body nav.bottomNav.rakBottomNavWithoutRotace17024 #bottomNavScroll.bottomNavScroll{grid-template-columns:repeat(3,minmax(0,1fr))!important;}
+html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn:not([hidden]){
+  width:100%!important; min-width:0!important; max-width:none!important; border:0!important;
+  background:transparent!important; border-radius:12px!important; box-shadow:none!important; transform:none!important;
+}
+html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn.active:not([hidden]){
+  background:var(--rak-modern-accent)!important; color:#102219!important; box-shadow:none!important;
+}
+html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn.active :is(.bottomNavIcon,.moreIcon){transform:none!important;}
+html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn.active .bottomNavIconImg--on{filter:brightness(.18) saturate(.5)!important;}
+html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn.active .moreIcon{color:#102219!important;fill:#102219!important;}
+html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn .bottomNavLabel{
+  display:block!important;height:auto!important;min-height:0!important;line-height:1.1!important;
+  font-size:10px!important;font-weight:650!important;opacity:1!important;visibility:visible!important;
+  color:var(--rak-modern-muted)!important;transform:none!important;
+}
+html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn.active .bottomNavLabel{color:#102219!important;font-weight:800!important;}
+html body nav.bottomNav #bottomNavScroll.bottomNavScroll .bottomNavActiveIndicator{opacity:0!important;}

@@ -1,3 +1,8 @@
+## 2.0.64 – TEST: modernizovaný vzhled RaK
+- Nový přehled Home s původním logem, zvýrazněnou směnou a původními osmi dlaždicemi.
+- Sjednocené povrchy Rotace, Kalkulaček, Více, administrace a modalů, zachované barevné významy a nastavení vzhledu.
+- Viditelná aktivní navigace, beze změny přihlášení, dat a pracovních funkcí.
+
 ## RaK 2.0.63 (development)
 
 - Kalkulačky: 26 dosavadních dlaždic a přepínačů lze vybrat pomocí Tab a ovládat Enter/Mezerníkem, s viditelným rámečkem pouze při klávesnicovém ovládání.

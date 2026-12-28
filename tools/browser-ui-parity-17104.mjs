@@ -95,6 +95,43 @@ try{
     assert(data.docWidth<=data.viewport.width+limit,'[ui-parity] document horizontal overflow '+JSON.stringify(data));
     process.stdout.write('[ui-parity] OK '+viewport.width+'x'+viewport.height+' '+JSON.stringify(data)+'\n');
   }
+  // 2.0.64: verify the approved visual structure with synthetic, non-personal
+  // populated card markup. No network or real account access.
+  for(const viewport of [{width:320,height:568},{width:390,height:844},{width:430,height:932}]){
+    await cdp.send('Emulation.setDeviceMetricsOverride',{...viewport,deviceScaleFactor:1,mobile:true,screenWidth:viewport.width,screenHeight:viewport.height});
+    await cdp.send('Page.reload',{ignoreCache:true});await waitReady(cdp);
+    const checked=await cdp.send('Runtime.evaluate',{returnByValue:true,expression:`(()=>{
+      const home=document.getElementById('home'),hero=document.getElementById('dashHero');
+      document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===home));
+      document.documentElement.dataset.rakTheme='obsidian';
+      document.documentElement.dataset.rakBackground='obsidian';
+      hero.classList.add('dashboardHeroCard--personal');
+      hero.innerHTML='<div class="dashboardPersonalHero"><div class="dashboardPersonalGreeting">Ahoj, pracovníku</div><div class="dashboardPersonalStatus">Právě v práci · Ranní</div><div class="dashboardPersonalTitle">Dnes jsi na <span class="dashboardMachine">TPKW01.</span></div><div class="dashboardPersonalTask"><span>Nezapomeň</span><b>Kontrola stroje</b></div><div class="dashboardPersonalTiming">Končí za 3 h 24 min</div><div class="dashboardPersonalBar"><span style="--fill:72%"></span><b>72 %</b></div></div>';
+      const cards=[...home.querySelectorAll('.dashboardGrid > .dashboardCard')];
+      const labels=['Kalendář','Zbývá','Kantýna','Jídelna','Jídelní lístek','Eportal','Výplata','Dovolená'];
+      cards.forEach((card,i)=>{card.innerHTML='<div class="dashboardTop"><div class="dashboardHead"><div class="dashboardLabelRow"><span class="dashboardIcon dashboardIconInline"></span><div class="dashboardLabel">'+labels[i]+'</div></div></div></div><div class="dashboardValue">'+(['28. 12.','3 h 24 min','Zavřeno','Do 18:00','Otevřít','Otevřít','10. 1.','52 dní'][i])+'</div><div class="dashboardMeta">Další: Zítra 10:30–13:00</div>';});
+      const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+      const nav=document.querySelector('nav.bottomNav'),active=nav.querySelector('.bottomNavBtn.active');
+      const homeRect=rect(home),heroRect=rect(hero),cardRects=cards.map(rect);
+      const overlaps=cardRects.some((a,i)=>cardRects.slice(i+1).some(b=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1));
+      const data={count:cards.length,homeRect,heroRect,cardRects,overlaps,docWidth:document.documentElement.scrollWidth,
+        logo:getComputedStyle(home.querySelector('.dashboardAppTitle'),'::before').backgroundImage,
+        machineFont:parseFloat(getComputedStyle(hero.querySelector('.dashboardMachine')).fontSize),
+        activeBG:getComputedStyle(active).backgroundColor,activeLabel:getComputedStyle(active.querySelector('.bottomNavLabel')).visibility,
+        iconsOnRight:cards.every(c=>rect(c.querySelector('.dashboardIcon')).left>=rect(c.querySelector('.dashboardLabel')).left),
+        reachable:cards.every(c=>rect(c).bottom<=Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)+1)};
+      return data;
+    })()`});
+    assert(!checked.exceptionDetails,'[modern Home] fixture failed '+JSON.stringify(checked.exceptionDetails));
+    const a=checked.result.value;
+    assert.equal(a.count,8);
+    assert(a.logo.includes('rak-login-crab.png')&&a.machineFont>=25,'[modern Home] brand/shift hierarchy '+JSON.stringify(a));
+    assert(!a.overlaps&&a.iconsOnRight&&a.reachable&&a.docWidth<=viewport.width+1,'[modern Home] card layout '+JSON.stringify({viewport,a}));
+    assert(a.cardRects.every(r=>r.left>=-1&&r.right<=viewport.width+1&&r.top>=a.heroRect.bottom-1),'[modern Home] card bounds '+JSON.stringify({viewport,a}));
+    assert(a.activeBG!=='rgba(0, 0, 0, 0)'&&a.activeLabel==='visible','[modern Home] active nav '+JSON.stringify(a));
+    process.stdout.write('[modern Home] OK '+viewport.width+'x'+viewport.height+'\n');
+  }
+
   // P8.1: exercise the unchanged shell plus real login renderer at narrow,
   // tablet and desktop sizes. The synthetic login lookup never reaches a server.
   const loginSource=fs.readFileSync(path.join(ROOT,'rak-login-splash.js'),'utf8');

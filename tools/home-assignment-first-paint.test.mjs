@@ -107,3 +107,27 @@ test('cached machine remains visible until authoritative Rotation is loaded',()=
  assert(config.includes('cgshssdjgzzuprlwnabl.supabase.co'));
  assert(!config.includes('bkqamcbkiwumsvelahxr'));
 });
+
+test('modern personal card keeps exact assignment text and only highlights real machine',()=>{
+  const src=read('dashboard.js');
+  const a=src.indexOf('function buildDashboardPersonalHeroHtml('),b=src.indexOf('function updateDashboard()',a);
+  const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const now=new Date('2026-12-28T10:00:00Z');
+  const context={getDashboardPersonalShiftStatus:()=>({name:'Worker',active:{target:'TPKW01',shift:'R'}}),
+    getDashboardFriendlyName:()=> 'Worker',getDashboardGreeting:()=> 'Ahoj',formatDashboardPersonalShiftLabel:()=> 'Ranní',
+    dashboardPersonalTaskText:()=> 'Kontrola',getPersonScheduleEntryWindow:()=>({start:new Date(now-14400000),end:new Date(+now+28800000)}),
+    formatDuration:()=> '8 h',dashboardPersonalDateLabel:()=> 'Zítra',getRakActiveAccountShiftTeam:()=> 'A',
+    getDashboardAccountTeamStatus:()=>({active:null,next:null}),getDashboardAccessOverview:()=>[],Date};
+  vm.runInNewContext(src.slice(a,b)+';this.render=buildDashboardPersonalHeroHtml;',context);
+  let result=context.render(now,esc);
+  assert(result.includes('Dnes jsi na <span class="dashboardMachine">TPKW01.</span>'));
+  assert(result.includes('Končí za 8 h')&&result.includes('Kontrola')&&result.includes('33 %'));
+  context.getDashboardPersonalShiftStatus=()=>({name:'Worker',next:{target:'TNKS01',shift:'N'}});
+  result=context.render(now,esc);
+  assert(result.includes('Příští směnu jdeš na <span class="dashboardMachine">TNKS01.</span>')&&result.includes('Začíná za 8 h'));
+  context.getDashboardPersonalShiftStatus=()=>({name:'Worker',absence:{target:'volno'}});
+  result=context.render(now,esc);
+  assert(result.includes('Dnes máš volno.')&&!result.includes('dashboardMachine'));
+  context.getDashboardPersonalShiftStatus=()=>({name:'Worker',active:{target:'<X>',shift:'R'}});
+  assert(context.render(now,esc).includes('&lt;X&gt;.'));
+});
