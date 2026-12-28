@@ -1914,14 +1914,14 @@ html body #home.page.active .dashboardShell > .dashboardAppTitleRow{
   margin:0!important; flex:0 0 auto!important;
 }
 html body #home.page.active .dashboardAppTitle{
-  position:relative!important; padding-left:50px!important; margin:0!important;
-  line-height:1!important; font-size:26px!important; font-weight:850!important;
+  position:relative!important; padding-left:calc(clamp(38px,11.3vw,44px) + 6px)!important; margin:0!important;
+  line-height:1!important; font-size:clamp(23px,6.67vw,26px)!important; font-weight:850!important;
   letter-spacing:-.035em!important; color:var(--rak-modern-text)!important;
   text-shadow:none!important;
 }
 html body #home.page.active .dashboardAppTitle::before{
   content:""; position:absolute; left:0; top:50%; transform:translateY(-50%);
-  width:44px; height:44px; background:url("assets/rak-login-crab.png") center/contain no-repeat;
+  width:clamp(38px,11.3vw,44px); height:clamp(38px,11.3vw,44px); background:url("assets/rak-login-crab.png") center/contain no-repeat;
 }
 html body #home.page.active .dashboardAppTitle small{
   display:block; font-size:10px; line-height:1.2; margin-top:4px;
@@ -1971,8 +1971,8 @@ html body #home.page.active #dashHero .dashboardPersonalTiming{
   grid-column:1/-1; color:var(--rak-modern-text)!important; font-size:13px!important;
 }
 html body #home.page.active #dashHero .dashboardPersonalTitle:has(.dashboardMachine) ~ .dashboardPersonalTiming{
-  grid-column:2; grid-row:3; padding:8px; border-radius:12px; text-align:right;
-  background:rgba(0,0,0,.20); font-size:13px!important;
+  grid-column:2; grid-row:3; padding:clamp(5px,2vw,8px); border-radius:12px; text-align:right;
+  background:rgba(0,0,0,.20); font-size:clamp(12px,3.35vw,13px)!important;
 }
 html body #home.page.active #dashHero :is(.dashboardPersonalTask,.dashboardPersonalOverview,.dashboardPersonalBar){
   grid-column:1/-1; min-width:0;
@@ -2002,7 +2002,7 @@ html body #home.page.active .dashboardGrid > .tile.dashboardCard{
   display:flex!important; flex-direction:column!important; align-items:stretch!important;
   justify-content:flex-start!important; position:relative!important; gap:4px!important;
   min-width:0!important; width:100%!important; height:auto!important; min-height:96px!important; max-height:none!important;
-  margin:0!important; padding:10px 11px!important; overflow:visible!important;
+  margin:0!important; padding:clamp(9px,2.56vw,10px) clamp(8px,2.82vw,11px)!important; overflow:visible!important;
   border:1px solid var(--rak-modern-border)!important; border-radius:15px!important;
   background:var(--rak-modern-surface)!important; box-shadow:none!important;
   backdrop-filter:none!important; -webkit-backdrop-filter:none!important; text-align:left!important; color:var(--rak-modern-text)!important;
@@ -2019,7 +2019,9 @@ html body #home.page.active .dashboardGrid .dashboardCard :is(.dashboardTop,.das
 html body #home.page.active .dashboardGrid .dashboardCard .dashboardIcon.dashboardIconInline{
   order:3!important; margin-left:auto!important; background:var(--rak-modern-icon-bg)!important;
   border:1px solid var(--rak-modern-border)!important; border-radius:9px!important;
-  width:31px!important; height:31px!important; min-width:31px!important; flex:0 0 31px!important;
+  --rak-modern-card-icon:clamp(27px,8vw,31px);
+  width:var(--rak-modern-card-icon)!important; height:var(--rak-modern-card-icon)!important; min-width:var(--rak-modern-card-icon)!important; flex:0 0 var(--rak-modern-card-icon)!important;
+  position:relative!important; inset:auto!important; align-self:center!important;
   padding:3px!important; box-shadow:none!important; transform:none!important;
 }
 html body #home.page.active .dashboardGrid .dashboardCard .dashboardIcon.dashboardIconInline :is(img,svg){filter:none!important;}
@@ -2052,19 +2054,8 @@ html body #home.page.active #dashCzd .dashboardVacationSide{min-height:0!importa
 html body #home.page.active #dashCzd .dashboardVacationSideMain{padding-right:3px!important;}
 html body #home.page.active #dashCzd .dashboardVacationSideShift{padding-left:5px!important;border-color:var(--rak-modern-border)!important;}
 html body #home.page.active #dashCzd .dashboardVacationSide .dashboardValue{font-size:clamp(13px,3.8vw,17px)!important;}
-@media (max-width:350px){
-  html body #home.page.active .dashboardAppTitle{font-size:23px!important;padding-left:44px!important;}
-  html body #home.page.active .dashboardAppTitle::before{width:38px;height:38px;}
-  html body #home.page.active .dashboardGrid > .tile.dashboardCard{padding:9px 8px!important;}
-  html body #home.page.active .dashboardGrid .dashboardCard .dashboardIcon.dashboardIconInline{width:27px!important;height:27px!important;min-width:27px!important;flex-basis:27px!important;}
-  html body #home.page.active #dashHero .dashboardPersonalTitle:has(.dashboardMachine) ~ .dashboardPersonalTiming{font-size:12px!important;padding:5px;}
-}
-
 html body #home.page.active .dashboardGrid .dashboardCard .dashboardMetaLine{
   white-space:normal!important; overflow-wrap:anywhere!important; overflow:visible!important;
-}
-html body #home.page.active .dashboardGrid .dashboardCard .dashboardIcon.dashboardIconInline{
-  position:relative!important; inset:auto!important; align-self:center!important;
 }
 html body #home.page.active .dashboardGrid > :is(#dashVyplata,#dashCzd){height:auto!important;min-height:96px!important;}
 html body #home.page.active .dashboardGrid :is(#dashKantyna,#dashJidelna,#dashFoodLink,#dashEportalLink) :is(.dashboardValue,.dashboardMeta,.dashboardLabel){white-space:normal!important;overflow-wrap:anywhere!important;}
