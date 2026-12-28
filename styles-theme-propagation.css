@@ -205,5 +205,9 @@ html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn .
   font-size:10px!important;font-weight:650!important;opacity:1!important;visibility:visible!important;
   color:var(--rak-modern-muted)!important;transform:none!important;
 }
-html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn.active .bottomNavLabel{color:#102219!important;font-weight:800!important;}
+html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn.active .bottomNavLabel{
+  color:#102219!important;font-weight:800!important;
+  display:block!important;height:auto!important;min-height:0!important;line-height:1.1!important;
+  opacity:1!important;visibility:visible!important;overflow:visible!important;
+}
 html body nav.bottomNav #bottomNavScroll.bottomNavScroll .bottomNavActiveIndicator{opacity:0!important;}
