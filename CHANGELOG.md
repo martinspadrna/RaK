@@ -1,4 +1,4 @@
-## 2.0.64 – TEST: modernizovaný vzhled RaK
+## RaK 2.0.64 (development)
 - Nový přehled Home s původním logem, zvýrazněnou směnou a původními osmi dlaždicemi.
 - Sjednocené povrchy Rotace, Kalkulaček, Více, administrace a modalů, zachované barevné významy a nastavení vzhledu.
 - Viditelná aktivní navigace, beze změny přihlášení, dat a pracovních funkcí.
