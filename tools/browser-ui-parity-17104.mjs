@@ -152,7 +152,7 @@ try{
       const actual={id:theme.id,applied,theme:root.dataset.rakTheme,background:root.dataset.rakBackground,
         backgroundVars:Object.entries(theme.bgVars).every(([k,v])=>read(k)===v),
         paletteVars:Object.entries(theme.themeVars).every(([k,v])=>read(k)===v),
-        hero:css(hero).backgroundImage,card:css(card).backgroundColor,icon:css(card.querySelector('.dashboardIcon')).backgroundColor,
+        appBackground:css(root).backgroundImage,hero:css(hero).backgroundImage,card:css(card).backgroundColor,icon:css(card.querySelector('.dashboardIcon')).backgroundColor,
         text:css(card.querySelector('.dashboardValue')).color,expectedText:color(theme.themeVars['--text']),
         nav:css(nav).backgroundColor,active:css(active).backgroundColor,expectedAccent:color(theme.themeVars['--rakThemeAccentStrong']),
         activeLabel:css(active.querySelector('.bottomNavLabel')).color,expectedOnAccent:color(theme.bgVars['--rakBgBase']),
@@ -174,7 +174,7 @@ try{
     assert(a.hero!=='none'&&a.cardRadius==='15px','[modern themes] modern geometry missing '+JSON.stringify(a));
     process.stdout.write('[modern themes] OK '+a.id+'\n');
   }
-  for(const k of ['hero','card','icon','nav','calc']){
+  for(const k of ['appBackground','hero','card','icon','nav','calc']){
     assert.equal(new Set(themeResults.slice(0,themeCount).map(a=>a[k])).size,themeCount,'[modern themes] unchanged '+k);
     assert.equal(themeResults[0][k],themeResults[themeCount][k],'[modern themes] switching back failed '+k);
   }
