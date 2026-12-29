@@ -325,20 +325,3 @@ body.lowEndDevice :is(.dashboardShell,.dashboardCard,.tile,.card,.appMenuCard,.a
   box-shadow:inset 0 0 0 1px rgba(255,154,154,.42) !important;
   font-weight:950 !important;
 }
-
-/* RaK 2.0.65 – modern geometry, colors from the active appearance.
-   Compose dark surfaces from the selected background and panel colors instead
-   of replacing any palette or background variables. */
-:root{
-  --rak-modern-accent:var(--rakThemeAccentStrong,var(--green2,#8dff55));
-  --rak-modern-text:var(--text,#effaf6);
-  --rak-modern-muted:color-mix(in srgb,var(--muted,#b8cbc4) 86%,var(--soft,#effaf6) 14%);
-  --rak-modern-base:var(--rakBgBase,var(--bg,#0b0f0c));
-  --rak-modern-surface:color-mix(in srgb,var(--panel,#151a17) 62%,var(--rak-modern-base));
-  --rak-modern-icon-bg:color-mix(in srgb,color-mix(in srgb,var(--panel2,#1c1f1d) 68%,var(--rak-modern-base)) 88%,var(--rak-modern-accent));
-  --rak-modern-border:color-mix(in srgb,var(--rakThemeBorder,rgba(255,255,255,.32)) 78%,var(--rak-modern-accent));
-  --rak-modern-hero:color-mix(in srgb,color-mix(in srgb,var(--panel2,#1c1f1d) 48%,var(--rak-modern-base)) 83%,var(--rak-modern-accent));
-  --rak-modern-hero-end:var(--rak-modern-surface);
-  --rak-modern-hero-border:color-mix(in srgb,var(--rakThemeBorder,rgba(255,255,255,.32)) 66%,var(--rak-modern-accent));
-  --rak-modern-on-accent:var(--rak-modern-base);
-}

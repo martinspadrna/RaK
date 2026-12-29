@@ -163,7 +163,7 @@ export function compactPublishedCss(source){
   return out.replace(/^[ \t]+/gm,'').replace(/^[ \t]*\r?\n/gm,'');
 }
 function optimizePublishedCss(){
-  for(const relative of ['styles-overrides-legacy-early.css','styles-admin-polish.css','styles-dashboard-polish.css']){
+  for(const relative of ['styles-overrides-legacy-early.css','styles-admin-polish.css']){
     const file=path.join(OUTPUT,relative);
     const original=fs.readFileSync(file,'utf8');
     const compact=compactPublishedCss(original);

@@ -9,7 +9,6 @@ function buildAppMenuAboutHistoryHtml() {
       published: '',
       title: 'Přehled směny a jednodušší ovládání',
       lines: [
-        'Modernější Home, původní logo a ikony, výraznější směnová karta, jednotné dlaždice a spodní navigace.',
         'Nový Přehled směny: počítadla vsázek, výpočty, celková tabulka a online záloha k účtu.',
         'Rozepsaný přehled se průběžně ukládá v zařízení; lze jej vymazat, online záloha se ukládá tlačítkem Uložit.',
         'Přehlednější rozpisy a neplánované absence s Neschopenkou. Kantýna a jídelna mají okna vedle sebe a výrazné časy.',
@@ -17,7 +16,8 @@ function buildAppMenuAboutHistoryHtml() {
         'Jednotná průhledná ikona aplikace na Windows i mobilu.',
         'Spolehlivější přihlášení na novém zařízení a aktualizace aplikace bez ztráty rozepsaných dat.',
         'Nový Úklid po kalendářních týdnech: volitelný den, aktuální KT po otevření a správné započítání do statistik.',
-        'Rychlejší zobrazení „kam jdu“ po otevření aplikace, s označeným posledním známým rozpisem.'
+        'Rychlejší zobrazení „kam jdu“ po otevření aplikace, s označeným posledním známým rozpisem.',
+        'Původní vzhled s upraveným písmem a logem RaK.'
       ]
     },
     // RAK_190_ABOUT_START
@@ -125,7 +125,7 @@ function buildAppMenuAboutHistoryHtml() {
 // Legacy smoke marker: Testovací build: intentionally not rendered in O aplikaci.
 function renderAppMenuAboutPage(body, versionText) {
       const releaseMetadata = window.RAK_RELEASE_METADATA || {};
-      const displayVersion = String(releaseMetadata.visibleTestVersion || window.RAK_RELEASE_VERSION || versionText || '2.0.65').trim();
+      const displayVersion = String(releaseMetadata.visibleTestVersion || window.RAK_RELEASE_VERSION || versionText || '2.0.66').trim();
       body.innerHTML = [
         '<div class="appMenuCard">',
         '  <div class="appMenuCardTitle">O aplikaci</div>',

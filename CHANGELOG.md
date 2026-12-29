@@ -1,3 +1,7 @@
+## RaK 2.0.66 (development)
+- Návrat k ověřenému vzhledu a funkcím MAIN 2.0.63 podle požadavku vlastníka; ponecháno jen písmo a původní logo RaK v záhlaví Home (z TEST 2.0.65).
+- Původní motivy, karty, navigace, rozložení směn a funkce z MAIN. TEST databáze a produkce beze změny.
+
 ## RaK 2.0.65 (development)
 - Moderní vzhled respektuje všech 10 původních motivů: pozadí, panely, písmo, akcenty a navigace podle zvoleného nastavení.
 - Zachované rozložení 2.0.64, ikony, významové barvy a uložené preference.

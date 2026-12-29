@@ -95,89 +95,27 @@ try{
     assert(data.docWidth<=data.viewport.width+limit,'[ui-parity] document horizontal overflow '+JSON.stringify(data));
     process.stdout.write('[ui-parity] OK '+viewport.width+'x'+viewport.height+' '+JSON.stringify(data)+'\n');
   }
-  // 2.0.64: verify the approved visual structure with synthetic, non-personal
-  // populated card markup. No network or real account access.
+
+  // 2.0.66: verify only the retained logo and typography on the original shell.
   for(const viewport of [{width:320,height:568},{width:390,height:844},{width:430,height:932}]){
     await cdp.send('Emulation.setDeviceMetricsOverride',{...viewport,deviceScaleFactor:1,mobile:true,screenWidth:viewport.width,screenHeight:viewport.height});
     await cdp.send('Page.reload',{ignoreCache:true});await waitReady(cdp);
     const checked=await cdp.send('Runtime.evaluate',{returnByValue:true,expression:`(()=>{
-      const home=document.getElementById('home'),hero=document.getElementById('dashHero');
+      const home=document.getElementById('home');
       document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===home));
-      document.documentElement.dataset.rakTheme='obsidian';
-      document.documentElement.dataset.rakBackground='obsidian';
-      hero.classList.add('dashboardHeroCard--personal');
-      hero.innerHTML='<div class="dashboardPersonalHero"><div class="dashboardPersonalGreeting">Ahoj, pracovníku</div><div class="dashboardPersonalStatus">Právě v práci · Ranní</div><div class="dashboardPersonalTitle">Dnes jsi na <span class="dashboardMachine">TPKW01.</span></div><div class="dashboardPersonalTask"><span>Nezapomeň</span><b>Kontrola stroje</b></div><div class="dashboardPersonalTiming">Končí za 3 h 24 min</div><div class="dashboardPersonalBar"><span style="--fill:72%"></span><b>72 %</b></div></div>';
-      const cards=[...home.querySelectorAll('.dashboardGrid > .dashboardCard')];
-      const labels=['Kalendář','Zbývá','Kantýna','Jídelna','Jídelní lístek','Eportal','Výplata','Dovolená'];
-      cards.forEach((card,i)=>{card.innerHTML='<div class="dashboardTop"><div class="dashboardHead"><div class="dashboardLabelRow"><span class="dashboardIcon dashboardIconInline"></span><div class="dashboardLabel">'+labels[i]+'</div></div></div></div><div class="dashboardValue">'+(['28. 12.','3 h 24 min','Zavřeno','Do 18:00','Otevřít','Otevřít','10. 1.','52 dní'][i])+'</div><div class="dashboardMeta">Další: Zítra 10:30–13:00</div>';});
+      const title=home.querySelector('.dashboardAppTitle'),small=title.querySelector('small'),badge=home.querySelector('#dashboardSyncBadge');
+      const card=home.querySelector('.dashboardGrid > .dashboardCard'),label=card.querySelector('.dashboardLabel'),value=card.querySelector('.dashboardValue');
       const rect=e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
-      const nav=document.querySelector('nav.bottomNav'),active=nav.querySelector('.bottomNavBtn.active');
-      const homeRect=rect(home),heroRect=rect(hero),cardRects=cards.map(rect);
-      const overlaps=cardRects.some((a,i)=>cardRects.slice(i+1).some(b=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1));
-      const data={count:cards.length,homeRect,heroRect,cardRects,overlaps,docWidth:document.documentElement.scrollWidth,
-        logo:getComputedStyle(home.querySelector('.dashboardAppTitle'),'::before').backgroundImage,
-        machineFont:parseFloat(getComputedStyle(hero.querySelector('.dashboardMachine')).fontSize),
-        activeBG:getComputedStyle(active).backgroundColor,activeLabel:getComputedStyle(active.querySelector('.bottomNavLabel')).visibility,
-        iconsOnRight:cards.every(c=>rect(c.querySelector('.dashboardIcon')).left>=rect(c.querySelector('.dashboardLabel')).left),
-        reachable:cards.every(c=>rect(c).bottom<=Math.max(document.documentElement.scrollHeight,document.body.scrollHeight)+1)};
-      return data;
+      const css=e=>getComputedStyle(e);
+      return {title:rect(title),small:rect(small),badge:rect(badge),logo:getComputedStyle(title,'::before').backgroundImage,brand:css(title).fontWeight,
+        label:css(label).fontWeight,value:css(value).fontWeight,docWidth:document.documentElement.scrollWidth,
+        oldLayout:!getComputedStyle(document.documentElement).getPropertyValue('--rak-modern-accent').trim()};
     })()`});
-    assert(!checked.exceptionDetails,'[modern Home] fixture failed '+JSON.stringify(checked.exceptionDetails));
+    assert(!checked.exceptionDetails,'[retained typography] fixture failed '+JSON.stringify(checked.exceptionDetails));
     const a=checked.result.value;
-    assert.equal(a.count,8);
-    assert(a.logo.includes('rak-login-crab.png')&&a.machineFont>=25,'[modern Home] brand/shift hierarchy '+JSON.stringify(a));
-    assert(!a.overlaps&&a.iconsOnRight&&a.reachable&&a.docWidth<=viewport.width+1,'[modern Home] card layout '+JSON.stringify({viewport,a}));
-    assert(a.cardRects.every(r=>r.left>=-1&&r.right<=viewport.width+1&&r.top>=a.heroRect.bottom-1),'[modern Home] card bounds '+JSON.stringify({viewport,a}));
-    assert(a.activeBG!=='rgba(0, 0, 0, 0)'&&a.activeLabel==='visible','[modern Home] active nav '+JSON.stringify(a));
-    process.stdout.write('[modern Home] OK '+viewport.width+'x'+viewport.height+'\n');
-  }
-
-
-  // 2.0.65: switch every real appearance on the populated modern Home using
-  // the production appearance renderer. No persistence or account/network access.
-  const appearanceSource=fs.readFileSync(path.join(ROOT,'appearance-theme.js'),'utf8');
-  const installedAppearance=await cdp.send('Runtime.evaluate',{expression:'const APP_KEY="rak-theme-test";\n'+appearanceSource+'\n;true;',returnByValue:true});
-  assert(!installedAppearance.exceptionDetails,'[modern themes] real renderer failed '+JSON.stringify(installedAppearance.exceptionDetails));
-  const themes=await cdp.send('Runtime.evaluate',{returnByValue:true,expression:`(()=>{
-    const root=document.documentElement,home=document.getElementById('home'),hero=document.getElementById('dashHero');
-    const card=home.querySelector('.dashboardGrid > .dashboardCard'),nav=document.querySelector('nav.bottomNav'),active=nav.querySelector('.bottomNavBtn.active'),calc=document.querySelector('#kalkulacky .calcTile');
-    const probe=document.createElement('span');document.body.appendChild(probe);
-    const color=(value)=>{probe.style.color=value;return getComputedStyle(probe).color;};
-    const css=e=>getComputedStyle(e);
-    const backgroundImage=(value)=>{probe.style.backgroundImage=value;return css(probe).backgroundImage;};
-    const read=(name)=>css(root).getPropertyValue(name).trim();
-    const results=[];
-    const defs=window.RAK_APPEARANCE_DEFS;
-    for(const theme of [...defs,defs[0]]){
-      const applied=window.applyAppearancePreference(theme.id,false,{skipProfile:true,skipRemote:true});
-      const actual={id:theme.id,applied,theme:root.dataset.rakTheme,background:root.dataset.rakBackground,
-        backgroundVars:Object.entries(theme.bgVars).every(([k,v])=>read(k)===v),
-        paletteVars:Object.entries(theme.themeVars).every(([k,v])=>read(k)===v),
-        appBackground:getComputedStyle(document.body,'::before').backgroundImage,expectedBackground:backgroundImage(theme.bgVars['--rakAppBackground']),rootBackground:css(root).backgroundColor,expectedRoot:color(theme.bgVars['--rakBgBase']),hero:css(hero).backgroundImage,card:css(card).backgroundColor,icon:css(card.querySelector('.dashboardIcon')).backgroundColor,
-        text:css(card.querySelector('.dashboardValue')).color,expectedText:color(theme.themeVars['--text']),
-        nav:css(nav).backgroundColor,active:css(active).backgroundColor,expectedAccent:color(theme.themeVars['--rakThemeAccentStrong']),
-        activeLabel:css(active.querySelector('.bottomNavLabel')).color,expectedOnAccent:color(theme.bgVars['--rakBgBase']),
-        machine:css(hero.querySelector('.dashboardMachine')).color,cardRadius:css(card).borderRadius};
-      document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='kalkulacky'));
-      actual.calc=css(calc).backgroundColor;
-      document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===home));
-      results.push(actual);
-    }
-    probe.remove();
-    return {results,count:defs.length};
-  })()`});
-  assert(!themes.exceptionDetails,'[modern themes] switch failed '+JSON.stringify(themes.exceptionDetails));
-  const {results:themeResults,count:themeCount}=themes.result.value;
-  assert(themeCount>=10,'[modern themes] appearance choices missing');
-  for(const a of themeResults){
-    assert(a.id===a.applied&&a.id===a.theme&&a.id===a.background&&a.backgroundVars&&a.paletteVars&&a.rootBackground===a.expectedRoot&&a.appBackground===a.expectedBackground,'[modern themes] selected palette/background overridden '+JSON.stringify(a));
-    assert(a.text===a.expectedText&&a.active===a.expectedAccent&&a.machine===a.expectedAccent&&a.activeLabel===a.expectedOnAccent,'[modern themes] foreground/accent mismatch '+JSON.stringify(a));
-    assert(a.hero!=='none'&&a.cardRadius==='15px','[modern themes] modern geometry missing '+JSON.stringify(a));
-    process.stdout.write('[modern themes] OK '+a.id+'\n');
-  }
-  for(const k of ['appBackground','hero','card','icon','nav','calc']){
-    assert.equal(new Set(themeResults.slice(0,themeCount).map(a=>a[k])).size,themeCount,'[modern themes] unchanged '+k+' '+JSON.stringify(themeResults.map(a=>[a.id,a[k]])));
-    assert.equal(themeResults[0][k],themeResults[themeCount][k],'[modern themes] switching back failed '+k);
+    assert(a.oldLayout&&a.logo.includes('rak-login-crab.png')&&a.brand==='850'&&a.label==='650'&&a.value==='850','[retained typography] appearance '+JSON.stringify(a));
+    assert(a.title.width>0&&a.small.height>0&&a.title.left>=-1&&a.title.right<=viewport.width+1&&a.docWidth<=viewport.width+1,'[retained typography] header bounds '+JSON.stringify(a));
+    process.stdout.write('[retained typography] OK '+viewport.width+'x'+viewport.height+'\n');
   }
 
   // P8.1: exercise the unchanged shell plus real login renderer at narrow,

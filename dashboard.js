@@ -826,7 +826,7 @@ function buildDashboardPersonalHeroHtml(now, esc) {
     '<div class="dashboardPersonalHero">',
     '<div class="dashboardPersonalGreeting">' + esc(greeting) + '</div>',
     '<div class="dashboardPersonalStatus">' + esc(status) + '</div>',
-    '<div class="dashboardPersonalTitle">' + (machine ? esc(title.slice(0, -machine.length - 1)) + '<span class="dashboardMachine">' + esc(machine) + '.</span>' : esc(title)) + '</div>',
+    '<div class="dashboardPersonalTitle">' + esc(title) + '</div>',
     task ? '<div class="dashboardPersonalTask"><span>' + esc(taskCaption) + '</span><b>' + esc(task) + '</b></div>' : '',
     accessOverview.length ? '<div class="dashboardPersonalOverview">' + accessOverview.map((item) => '<div><span>' + esc(item.label) + '</span><b>' + esc(item.value) + '</b></div>').join('') + '</div>' : '',
     detail ? '<div class="dashboardPersonalTiming">' + esc(detail) + '</div>' : '',
