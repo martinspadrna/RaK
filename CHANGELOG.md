@@ -1,3 +1,20 @@
+## RaK 2.0.67 (development)
+- Home – dlaždice Dovolená: popisky Vánoční dovolená a Směna A se zalamují ve svém sloupci bez překrývání; odpočty a ostatní vzhled beze změny.
+
+## RaK 2.0.66 (development)
+- Návrat k ověřenému vzhledu a funkcím MAIN 2.0.63 podle požadavku vlastníka; ponecháno jen písmo a původní logo RaK v záhlaví Home (z TEST 2.0.65).
+- Původní motivy, karty, navigace, rozložení směn a funkce z MAIN. TEST databáze a produkce beze změny.
+
+## RaK 2.0.65 (development)
+- Moderní vzhled respektuje všech 10 původních motivů: pozadí, panely, písmo, akcenty a navigace podle zvoleného nastavení.
+- Zachované rozložení 2.0.64, ikony, významové barvy a uložené preference.
+- Prohlížečový regresní test přepíná všechny původní motivy a ověřuje návrat k prvnímu.
+
+## RaK 2.0.64 (development)
+- Nový přehled Home s původním logem, zvýrazněnou směnou a původními osmi dlaždicemi.
+- Sjednocené povrchy Rotace, Kalkulaček, Více, administrace a modalů, zachované barevné významy a nastavení vzhledu.
+- Viditelná aktivní navigace, beze změny přihlášení, dat a pracovních funkcí.
+
 ## RaK 2.0.63 (development)
 
 - Kalkulačky: 26 dosavadních dlaždic a přepínačů lze vybrat pomocí Tab a ovládat Enter/Mezerníkem, s viditelným rámečkem pouze při klávesnicovém ovládání.

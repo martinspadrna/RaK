@@ -16,7 +16,8 @@ function buildAppMenuAboutHistoryHtml() {
         'Jednotná průhledná ikona aplikace na Windows i mobilu.',
         'Spolehlivější přihlášení na novém zařízení a aktualizace aplikace bez ztráty rozepsaných dat.',
         'Nový Úklid po kalendářních týdnech: volitelný den, aktuální KT po otevření a správné započítání do statistik.',
-        'Rychlejší zobrazení „kam jdu“ po otevření aplikace, s označeným posledním známým rozpisem.'
+        'Rychlejší zobrazení „kam jdu“ po otevření aplikace, s označeným posledním známým rozpisem.',
+        'Původní vzhled s upraveným písmem a logem RaK.'
       ]
     },
     // RAK_190_ABOUT_START
@@ -124,7 +125,7 @@ function buildAppMenuAboutHistoryHtml() {
 // Legacy smoke marker: Testovací build: intentionally not rendered in O aplikaci.
 function renderAppMenuAboutPage(body, versionText) {
       const releaseMetadata = window.RAK_RELEASE_METADATA || {};
-      const displayVersion = String(releaseMetadata.visibleTestVersion || window.RAK_RELEASE_VERSION || versionText || '2.0.63').trim();
+      const displayVersion = String(releaseMetadata.visibleTestVersion || window.RAK_RELEASE_VERSION || versionText || '2.0.67').trim();
       body.innerHTML = [
         '<div class="appMenuCard">',
         '  <div class="appMenuCardTitle">O aplikaci</div>',
