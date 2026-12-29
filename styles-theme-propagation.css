@@ -196,8 +196,24 @@ html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn .
 }
 html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn.active .bottomNavLabel{font-weight:800!important;}
 
-/* RaK 2.0.67 – both captions stay in their own half of the vacation card.
-   Reserve two caption lines to keep the countdowns aligned when one wraps. */
+/* RaK 2.0.67 – keep only the vacation card's two captions in their own
+   columns. Its header and split share the existing card height without
+   overflowing inherited three-row grid tracks. */
+html body #home.page.active #dashCzd:has(> .dashboardVacationSplit){
+  display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:space-between!important;gap:4px!important;
+}
+html body #home.page.active #dashCzd > .dashboardTop{
+  flex:0 0 auto!important;align-self:stretch!important;
+}
+html body #home.page.active #dashCzd > .dashboardVacationSplit{
+  flex:0 0 auto!important;align-self:stretch!important;
+  grid-template-columns:minmax(0,.52fr) minmax(0,.48fr)!important;
+  align-items:end!important;padding-bottom:0!important;
+}
+html body #home.page.active #dashCzd .dashboardVacationSide .dashboardValue{
+  min-width:0!important;white-space:normal!important;overflow-wrap:anywhere!important;
+}
 html body #home.page.active #dashCzd .dashboardVacationSide .dashboardMeta{
   min-width:0!important;max-width:100%!important;width:100%!important;
   min-height:2.3em!important;max-height:none!important;line-height:1.15!important;
@@ -210,6 +226,9 @@ html body #home.page.active #dashCzd .dashboardVacationSide .dashboardMetaLine{
   overflow:visible!important;text-overflow:clip!important;
 }
 @media (max-width:370px){
-  html body #home.page.active #dashCzd .dashboardVacationSideMain{padding-right:5px!important;}
-  html body #home.page.active #dashCzd .dashboardVacationSideShift{padding-left:5px!important;}
+  html body #home.page.active #dashCzd:has(> .dashboardVacationSplit){padding:8px!important;}
+  html body #home.page.active #dashCzd > .dashboardVacationSplit{grid-template-columns:minmax(0,.54fr) minmax(0,.46fr)!important;}
+  html body #home.page.active #dashCzd .dashboardVacationSideMain{padding-right:4px!important;}
+  html body #home.page.active #dashCzd .dashboardVacationSideShift{padding-left:4px!important;}
+  html body #home.page.active #dashCzd .dashboardVacationSide .dashboardMeta{font-size:10px!important;}
 }

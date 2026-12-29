@@ -139,7 +139,7 @@ try{
       const sides=[...tile.querySelectorAll('.dashboardVacationSide')].map(side=>{
         const label=side.querySelector('.dashboardMetaLine'),range=document.createRange(),value=side.querySelector('.dashboardValue');
         range.selectNodeContents(label);
-        return {side:rect(side.getBoundingClientRect()),label:label.textContent,lines:[...range.getClientRects()].map(rect),value:rect(value.getBoundingClientRect()),wrap:getComputedStyle(label).whiteSpace};
+        return {side:rect(side.getBoundingClientRect()),label:label.textContent,font:getComputedStyle(label).fontSize,letterSpacing:getComputedStyle(label).letterSpacing,lines:[...range.getClientRects()].map(rect),value:rect(value.getBoundingClientRect()),wrap:getComputedStyle(label).whiteSpace};
       });
       return {tile:tileRect,sides,docWidth:document.documentElement.scrollWidth};
     })()`});
@@ -147,7 +147,7 @@ try{
     const a=checked.result.value;
     assert.deepEqual(a.sides.map(s=>s.label),['Vánoční dovolená','Směna A']);
     for(const side of a.sides){
-      assert(side.wrap==='normal'&&side.lines.length>0&&side.lines.every(r=>r.left>=side.side.left-1&&r.right<=side.side.right+1&&r.top>=side.value.bottom-2&&r.bottom<=a.tile.bottom+1),'[vacation labels] clipped or out of column '+JSON.stringify({viewport,a}));
+      assert(side.wrap==='normal'&&side.lines.length>0&&side.lines.length<=2&&side.lines.every(r=>r.left>=side.side.left-1&&r.right<=side.side.right+1&&r.top>=side.value.bottom-2&&r.bottom<=a.tile.bottom+1),'[vacation labels] clipped or out of column '+JSON.stringify({viewport,a}));
     }
     assert(a.sides[0].lines.every(l=>a.sides[1].lines.every(r=>l.right<=r.left+1||l.bottom<=r.top+1||r.bottom<=l.top+1)),'[vacation labels] text overlap '+JSON.stringify({viewport,a}));
     assert(a.docWidth<=viewport.width+1,'[vacation labels] horizontal overflow '+JSON.stringify({viewport,a}));
