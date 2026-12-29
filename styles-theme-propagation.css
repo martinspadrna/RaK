@@ -195,3 +195,21 @@ html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn .
   font-size:10px!important;font-weight:650!important;
 }
 html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn.active .bottomNavLabel{font-weight:800!important;}
+
+/* RaK 2.0.67 – both captions stay in their own half of the vacation card.
+   Reserve two caption lines to keep the countdowns aligned when one wraps. */
+html body #home.page.active #dashCzd .dashboardVacationSide .dashboardMeta{
+  min-width:0!important;max-width:100%!important;width:100%!important;
+  min-height:2.3em!important;max-height:none!important;line-height:1.15!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+  overflow:visible!important;
+}
+html body #home.page.active #dashCzd .dashboardVacationSide .dashboardMetaLine{
+  min-width:0!important;max-width:100%!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+  overflow:visible!important;text-overflow:clip!important;
+}
+@media (max-width:370px){
+  html body #home.page.active #dashCzd .dashboardVacationSideMain{padding-right:5px!important;}
+  html body #home.page.active #dashCzd .dashboardVacationSideShift{padding-left:5px!important;}
+}

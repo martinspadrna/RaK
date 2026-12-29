@@ -118,6 +118,42 @@ try{
     process.stdout.write('[retained typography] OK '+viewport.width+'x'+viewport.height+'\n');
   }
 
+
+  // 2.0.67: render the real two-column vacation card with synthetic dates.
+  // Check text ranges rather than the parent box, which can hide overflowing
+  // text from flex/grid bounds checks.
+  const vacationSource=fs.readFileSync(path.join(ROOT,'dashboard.js'),'utf8');
+  const vacationStart=vacationSource.indexOf('function splitDashboardVacationShiftMeta(');
+  const vacationEnd=vacationSource.indexOf('function getDashboardShiftTeams(',vacationStart);
+  assert(vacationStart>=0&&vacationEnd>vacationStart,'[vacation labels] renderer unavailable');
+  const vacationRenderer=vacationSource.slice(vacationStart,vacationEnd);
+  for(const viewport of [{width:320,height:568},{width:360,height:800},{width:375,height:812},{width:390,height:844},{width:430,height:932}]){
+    await cdp.send('Emulation.setDeviceMetricsOverride',{...viewport,deviceScaleFactor:1,mobile:true,screenWidth:viewport.width,screenHeight:viewport.height});
+    await cdp.send('Page.reload',{ignoreCache:true});await waitReady(cdp);
+    const checked=await cdp.send('Runtime.evaluate',{returnByValue:true,expression:vacationRenderer+`\n;(()=>{
+      const home=document.getElementById('home'),tile=document.getElementById('dashCzd');
+      document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===home));
+      tile.innerHTML=buildDashboardVacationCardHtml('Dovolená',{text:'52 dní',meta:'Vánoční dovolená',shiftText:'7 h',shiftTeamMeta:'Směna A'},'<img src="assets/dashboard-icons/dovolena.png" alt="">',String);
+      const rect=r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom});
+      const tileRect=rect(tile.getBoundingClientRect());
+      const sides=[...tile.querySelectorAll('.dashboardVacationSide')].map(side=>{
+        const label=side.querySelector('.dashboardMetaLine'),range=document.createRange(),value=side.querySelector('.dashboardValue');
+        range.selectNodeContents(label);
+        return {side:rect(side.getBoundingClientRect()),label:label.textContent,lines:[...range.getClientRects()].map(rect),value:rect(value.getBoundingClientRect()),wrap:getComputedStyle(label).whiteSpace};
+      });
+      return {tile:tileRect,sides,docWidth:document.documentElement.scrollWidth};
+    })()`});
+    assert(!checked.exceptionDetails,'[vacation labels] fixture error '+JSON.stringify(checked.exceptionDetails));
+    const a=checked.result.value;
+    assert.deepEqual(a.sides.map(s=>s.label),['Vánoční dovolená','Směna A']);
+    for(const side of a.sides){
+      assert(side.wrap==='normal'&&side.lines.length>0&&side.lines.every(r=>r.left>=side.side.left-1&&r.right<=side.side.right+1&&r.top>=side.value.bottom-2&&r.bottom<=a.tile.bottom+1),'[vacation labels] clipped or out of column '+JSON.stringify({viewport,a}));
+    }
+    assert(a.sides[0].lines.every(l=>a.sides[1].lines.every(r=>l.right<=r.left+1||l.bottom<=r.top+1||r.bottom<=l.top+1)),'[vacation labels] text overlap '+JSON.stringify({viewport,a}));
+    assert(a.docWidth<=viewport.width+1,'[vacation labels] horizontal overflow '+JSON.stringify({viewport,a}));
+    process.stdout.write('[vacation labels] OK '+viewport.width+'x'+viewport.height+'\n');
+  }
+
   // P8.1: exercise the unchanged shell plus real login renderer at narrow,
   // tablet and desktop sizes. The synthetic login lookup never reaches a server.
   const loginSource=fs.readFileSync(path.join(ROOT,'rak-login-splash.js'),'utf8');

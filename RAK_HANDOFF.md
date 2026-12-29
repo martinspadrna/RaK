@@ -1,3 +1,7 @@
+## 29. 12. 2026 – TEST 2.0.67, překrytí popisků Dovolená
+
+Vlastník potvrdil vzhled 2.0.66, upozornil na překrývání Vánoční dovolená / Směna A v dlaždici Dovolená. Scoped CSS pouze pro tuto dlaždici: zalomení popisků v jejich sloupcích, dvouřádková rezerva, užší vnitřní mezera na malém telefonu. Prohlížečový test skutečného rendereru s neosobními testovacími hodnotami na 320, 360, 375, 390 a 430 px kontroluje skutečné textové obdélníky. TEST 2.0.66 344977be1bf4e81b43c1f45df1476f4b67bdde29, CI 52476765003 SUCCESS, READY dpl_FqdBhEGnBm7kMJH7qKwmo6WcR8p9. MAIN 2.0.63 beze změny. Fyzická kontrola iPhonu čeká.
+
 ## 29. 12. 2026 – TEST 2.0.66, návrat k MAIN 2.0.63
 
 Vlastník odmítl redesign 2.0.64/65 a výslovně schválil převzetí MAIN na TEST s jedinými výjimkami: písmo z TEST a původní logo RaK v záhlaví. Základ přesná MAIN tree d71a4a7f11dfddf034fe68a3c3d4b76ca17eba98. Zachován izolovaný TEST supabase-config.js a development one-time coordinator (bez rearmování produkce), původní MAIN layout/tema/funkce; změněna jen typografie a značka, verze/cache kvůli PWA přechodu z 2.0.65. Redesign je dosažitelný v historii development na fa18f6cf5520b3c699325de0d4b886e1e3c7cac6, ověřený CI 52470023977 a Vercel dpl_BivvPvfjTCSsVNka2dN8C3tQZwJn. MAIN a databáze bez zásahu. Fyzická přejímka iPhonu čeká.
