@@ -1,3 +1,7 @@
+## 29. 12. 2026 – TEST 2.0.65, původní motivy v moderním vzhledu
+
+Regrese 2.0.64: pevné zelené moderní tokeny přebíjely skutečný vybraný motiv, včetně pozadí Nočního laseru. Odstraněny pevné přepisy a všechny moderní povrchy odvozeny z existujících theme/background proměnných. Rozložení, původní logo a ikony, významové barvy, uložení motivu účtu i funkce zůstávají. Prohlížečová regrese volá skutečný applyAppearancePreference bez perzistence pro všech 10 motivů a kontroluje barvy i návrat k prvnímu. Předchozí TEST 2.0.64 ae742100c029636a2e9ea29a07a66961203cf845, CI 52368642486 SUCCESS/READY. Pouze development, MAIN d71a4a7f11dfddf034fe68a3c3d4b76ca17eba98 nedotčen. Fyzická přejímka na iPhonu čeká.
+
 ## 28. 12. 2026 – TEST 2.0.64, schválený vizuální refresh
 
 Vlastník schválil výraznější modernizaci při zachování identity RaK. Pouze development/TEST, výchozí 2.0.63 (8522d31630241221884a9e7bd410fcdb28cec701), MAIN d71a4a7f11dfddf034fe68a3c3d4b76ca17eba98 nedotčen. Home původní login maskot a ikony, stejné karty, osobní směnový panel a čas, kontrastnější povrchy, aktivní spodní navigace včetně třípoložkových rolí. Sjednocený vzhled kalkulaček, rotace, menu a vybraných dialogů; zachovány významové barvy a uložený motiv. Při nedostatku místa Home dovolí posun místo oříznutí. Build komprimuje pouze publikované CSS při zachování zdrojů a pevného výkonového limitu. Funkce, autentizace, DB, generátor a produkce beze změn. CI/READY a fyzická přejímka čekají.

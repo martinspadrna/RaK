@@ -195,18 +195,18 @@ html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn:n
   background:transparent!important; border-radius:12px!important; box-shadow:none!important; transform:none!important;
 }
 html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn.active:not([hidden]){
-  background:var(--rak-modern-accent)!important; color:#102219!important; box-shadow:none!important;
+  background:var(--rak-modern-accent)!important; color:var(--rak-modern-on-accent)!important; box-shadow:none!important;
 }
 html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn.active :is(.bottomNavIcon,.moreIcon){transform:none!important;}
 html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn.active .bottomNavIconImg--on{filter:brightness(.18) saturate(.5)!important;}
-html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn.active .moreIcon{color:#102219!important;fill:#102219!important;}
+html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn.active .moreIcon{color:var(--rak-modern-on-accent)!important;fill:var(--rak-modern-on-accent)!important;}
 html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn .bottomNavLabel{
   display:block!important;height:auto!important;min-height:0!important;line-height:1.1!important;
   font-size:10px!important;font-weight:650!important;opacity:1!important;visibility:visible!important;
   color:var(--rak-modern-muted)!important;transform:none!important;
 }
 html body nav.bottomNav #bottomNavScroll.bottomNavScroll > button.bottomNavBtn.active .bottomNavLabel{
-  color:#102219!important;font-weight:800!important;
+  color:var(--rak-modern-on-accent)!important;font-weight:800!important;
   display:block!important;height:auto!important;min-height:0!important;line-height:1.1!important;
   opacity:1!important;visibility:visible!important;overflow:visible!important;
 }

@@ -1,3 +1,8 @@
+## RaK 2.0.65 (development)
+- Moderní vzhled respektuje všech 10 původních motivů: pozadí, panely, písmo, akcenty a navigace podle zvoleného nastavení.
+- Zachované rozložení 2.0.64, ikony, významové barvy a uložené preference.
+- Prohlížečový regresní test přepíná všechny původní motivy a ověřuje návrat k prvnímu.
+
 ## RaK 2.0.64 (development)
 - Nový přehled Home s původním logem, zvýrazněnou směnou a původními osmi dlaždicemi.
 - Sjednocené povrchy Rotace, Kalkulaček, Více, administrace a modalů, zachované barevné významy a nastavení vzhledu.

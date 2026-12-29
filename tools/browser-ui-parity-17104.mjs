@@ -132,6 +132,53 @@ try{
     process.stdout.write('[modern Home] OK '+viewport.width+'x'+viewport.height+'\n');
   }
 
+
+  // 2.0.65: switch every real appearance on the populated modern Home using
+  // the production appearance renderer. No persistence or account/network access.
+  const appearanceSource=fs.readFileSync(path.join(ROOT,'appearance-theme.js'),'utf8');
+  const installedAppearance=await cdp.send('Runtime.evaluate',{expression:'const APP_KEY="rak-theme-test";\n'+appearanceSource+'\n;true;',returnByValue:true});
+  assert(!installedAppearance.exceptionDetails,'[modern themes] real renderer failed '+JSON.stringify(installedAppearance.exceptionDetails));
+  const themes=await cdp.send('Runtime.evaluate',{returnByValue:true,expression:`(()=>{
+    const root=document.documentElement,home=document.getElementById('home'),hero=document.getElementById('dashHero');
+    const card=home.querySelector('.dashboardGrid > .dashboardCard'),nav=document.querySelector('nav.bottomNav'),active=nav.querySelector('.bottomNavBtn.active'),calc=document.querySelector('#kalkulacky .calcTile');
+    const probe=document.createElement('span');document.body.appendChild(probe);
+    const color=(value)=>{probe.style.color=value;return getComputedStyle(probe).color;};
+    const css=e=>getComputedStyle(e);
+    const read=(name)=>css(root).getPropertyValue(name).trim();
+    const results=[];
+    const defs=window.RAK_APPEARANCE_DEFS;
+    for(const theme of [...defs,defs[0]]){
+      const applied=window.applyAppearancePreference(theme.id,false,{skipProfile:true,skipRemote:true});
+      const actual={id:theme.id,applied,theme:root.dataset.rakTheme,background:root.dataset.rakBackground,
+        backgroundVars:Object.entries(theme.bgVars).every(([k,v])=>read(k)===v),
+        paletteVars:Object.entries(theme.themeVars).every(([k,v])=>read(k)===v),
+        hero:css(hero).backgroundImage,card:css(card).backgroundColor,icon:css(card.querySelector('.dashboardIcon')).backgroundColor,
+        text:css(card.querySelector('.dashboardValue')).color,expectedText:color(theme.themeVars['--text']),
+        nav:css(nav).backgroundColor,active:css(active).backgroundColor,expectedAccent:color(theme.themeVars['--rakThemeAccentStrong']),
+        activeLabel:css(active.querySelector('.bottomNavLabel')).color,expectedOnAccent:color(theme.bgVars['--rakBgBase']),
+        machine:css(hero.querySelector('.dashboardMachine')).color,cardRadius:css(card).borderRadius};
+      document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id==='kalkulacky'));
+      actual.calc=css(calc).backgroundColor;
+      document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p===home));
+      results.push(actual);
+    }
+    probe.remove();
+    return {results,count:defs.length};
+  })()`});
+  assert(!themes.exceptionDetails,'[modern themes] switch failed '+JSON.stringify(themes.exceptionDetails));
+  const {results:themeResults,count:themeCount}=themes.result.value;
+  assert(themeCount>=10,'[modern themes] appearance choices missing');
+  for(const a of themeResults){
+    assert(a.id===a.applied&&a.id===a.theme&&a.id===a.background&&a.backgroundVars&&a.paletteVars,'[modern themes] selected palette/background overridden '+JSON.stringify(a));
+    assert(a.text===a.expectedText&&a.active===a.expectedAccent&&a.machine===a.expectedAccent&&a.activeLabel===a.expectedOnAccent,'[modern themes] foreground/accent mismatch '+JSON.stringify(a));
+    assert(a.hero!=='none'&&a.cardRadius==='15px','[modern themes] modern geometry missing '+JSON.stringify(a));
+    process.stdout.write('[modern themes] OK '+a.id+'\n');
+  }
+  for(const k of ['hero','card','icon','nav','calc']){
+    assert.equal(new Set(themeResults.slice(0,themeCount).map(a=>a[k])).size,themeCount,'[modern themes] unchanged '+k);
+    assert.equal(themeResults[0][k],themeResults[themeCount][k],'[modern themes] switching back failed '+k);
+  }
+
   // P8.1: exercise the unchanged shell plus real login renderer at narrow,
   // tablet and desktop sizes. The synthetic login lookup never reaches a server.
   const loginSource=fs.readFileSync(path.join(ROOT,'rak-login-splash.js'),'utf8');
