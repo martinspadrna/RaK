@@ -144,6 +144,7 @@ try{
     const probe=document.createElement('span');document.body.appendChild(probe);
     const color=(value)=>{probe.style.color=value;return getComputedStyle(probe).color;};
     const css=e=>getComputedStyle(e);
+    const backgroundImage=(value)=>{probe.style.backgroundImage=value;return css(probe).backgroundImage;};
     const read=(name)=>css(root).getPropertyValue(name).trim();
     const results=[];
     const defs=window.RAK_APPEARANCE_DEFS;
@@ -152,7 +153,7 @@ try{
       const actual={id:theme.id,applied,theme:root.dataset.rakTheme,background:root.dataset.rakBackground,
         backgroundVars:Object.entries(theme.bgVars).every(([k,v])=>read(k)===v),
         paletteVars:Object.entries(theme.themeVars).every(([k,v])=>read(k)===v),
-        appBackground:css(root).backgroundImage,hero:css(hero).backgroundImage,card:css(card).backgroundColor,icon:css(card.querySelector('.dashboardIcon')).backgroundColor,
+        appBackground:getComputedStyle(document.body,'::before').backgroundImage,expectedBackground:backgroundImage(theme.bgVars['--rakAppBackground']),rootBackground:css(root).backgroundColor,expectedRoot:color(theme.bgVars['--rakBgBase']),hero:css(hero).backgroundImage,card:css(card).backgroundColor,icon:css(card.querySelector('.dashboardIcon')).backgroundColor,
         text:css(card.querySelector('.dashboardValue')).color,expectedText:color(theme.themeVars['--text']),
         nav:css(nav).backgroundColor,active:css(active).backgroundColor,expectedAccent:color(theme.themeVars['--rakThemeAccentStrong']),
         activeLabel:css(active.querySelector('.bottomNavLabel')).color,expectedOnAccent:color(theme.bgVars['--rakBgBase']),
@@ -169,13 +170,13 @@ try{
   const {results:themeResults,count:themeCount}=themes.result.value;
   assert(themeCount>=10,'[modern themes] appearance choices missing');
   for(const a of themeResults){
-    assert(a.id===a.applied&&a.id===a.theme&&a.id===a.background&&a.backgroundVars&&a.paletteVars,'[modern themes] selected palette/background overridden '+JSON.stringify(a));
+    assert(a.id===a.applied&&a.id===a.theme&&a.id===a.background&&a.backgroundVars&&a.paletteVars&&a.rootBackground===a.expectedRoot&&a.appBackground===a.expectedBackground,'[modern themes] selected palette/background overridden '+JSON.stringify(a));
     assert(a.text===a.expectedText&&a.active===a.expectedAccent&&a.machine===a.expectedAccent&&a.activeLabel===a.expectedOnAccent,'[modern themes] foreground/accent mismatch '+JSON.stringify(a));
     assert(a.hero!=='none'&&a.cardRadius==='15px','[modern themes] modern geometry missing '+JSON.stringify(a));
     process.stdout.write('[modern themes] OK '+a.id+'\n');
   }
   for(const k of ['appBackground','hero','card','icon','nav','calc']){
-    assert.equal(new Set(themeResults.slice(0,themeCount).map(a=>a[k])).size,themeCount,'[modern themes] unchanged '+k);
+    assert.equal(new Set(themeResults.slice(0,themeCount).map(a=>a[k])).size,themeCount,'[modern themes] unchanged '+k+' '+JSON.stringify(themeResults.map(a=>[a.id,a[k]])));
     assert.equal(themeResults[0][k],themeResults[themeCount][k],'[modern themes] switching back failed '+k);
   }
 
